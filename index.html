@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Creator Studio</title>
+    <!-- Google Auth SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Firebase SDK (Compat 8.x/9.x) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #0e141b;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ---------------- 全螢幕登入/註冊彈窗 ---------------- */
+        .auth-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(10, 14, 20, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .auth-box {
+            background: #1b2838;
+            padding: 30px 40px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8);
+            border: 1px solid #2a475e;
+            text-align: center;
+        }
+
+        .auth-box h2 { margin-top: 0; font-size: 24px; color: #ffffff; margin-bottom: 20px; }
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #2a475e; padding-bottom: 10px; }
+        .tab-btn { flex: 1; padding: 10px; background: transparent; border: none; color: #acb2b8; font-weight: bold; cursor: pointer; font-size: 15px; transition: 0.2s; }
+        .tab-btn.active { color: #00a2ff; border-bottom: 3px solid #00a2ff; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; color: #acb2b8; font-size: 13px; }
+        input[type="text"], input[type="password"], input[type="file"], select {
+            width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #2a475e; background: #101822; color: #fff; font-size: 14px;
+        }
+        .btn-auth { width: 100%; background: #00a2ff; color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .btn-auth:hover { background: #0082cc; }
+
+        /* ---------------- 側邊選單 (Sidebar) ---------------- */
+        .sidebar {
+            width: 90px;
+            background: #17212e;
+            border-right: 1px solid #2a3f5a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 20px;
+            gap: 25px;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #8f98a0;
+            cursor: pointer;
+            width: 100%;
+            padding: 10px 0;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .nav-item:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
+        .nav-item.active { color: #00a2ff; border-left: 4px solid #00a2ff; background: rgba(0, 162, 255, 0.1); }
+        .nav-icon { font-size: 26px; margin-bottom: 4px; }
+        .nav-label { font-size: 12px; font-weight: 600; }
+
+        /* ---------------- 主要內容區域 ---------------- */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: #0e141b;
+        }
+
+        .top-header {
+            background: #17212e;
+            padding: 15px 30px;
+            border-bottom: 1px solid #2a3f5a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content-section {
+            display: none;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .content-section.active { display: block; }
+
+        /* 通用卡片與按鈕 */
+        .card { background: #17212e; padding: 25px; border-radius: 12px; border: 1px solid #2a3f5a; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .card h3 { margin-top: 0; font-size: 20px; color: #ffffff; border-bottom: 1px solid #2a3f5a; padding-bottom: 12px; margin-bottom: 20px; }
+        .btn-submit { width: 100%; background: linear-gradient(90deg, #0072ff, #00c6ff); color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        /* 👑 藍勾勾與管理員標籤 */
+        .verified-badge { 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center; 
+            background-color: #00a2ff; 
+            color: white; 
+            font-size: 11px; 
+            font-weight: bold; 
+            border-radius: 50%; 
+            width: 18px; 
+            height: 18px; 
+            margin-left: 6px; 
+            box-shadow: 0 0 8px rgba(0, 162, 255, 0.9);
+            vertical-align: middle;
+        }
+        .role-tag { 
+            font-size: 11px; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            background: linear-gradient(90deg, #ff4757, #ff6b81); 
+            color: white; 
+            margin-left: 6px; 
+            font-weight: bold; 
+            vertical-align: middle;
+            box-shadow: 0 0 6px rgba(255, 71, 87, 0.6);
+        }
+
+        /* 遊戲網格 */
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .game-card { background: #101822; border: 1px solid #2a475e; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s; }
+        .game-card:hover { transform: translateY(-4px); border-color: #00a2ff; }
+        .game-cover { width: 100%; height: 130px; background-color: #1a2736; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #acb2b8; font-size: 36px; }
+        .game-info { padding: 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .game-title { font-size: 16px; font-weight: bold; color: #ffffff; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-author { font-size: 13px; color: #acb2b8; display: flex; align-items: center; }
+        .btn-play-game { margin-top: 8px; background: #00b894; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; text-align: center; font-size: 14px; }
+        .btn-play-game:hover { background: #00a383; }
+
+        /* 好友與聊天 */
+        .friend-search-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-add-friend { background: #00b894; color: white; border: none; padding: 0 20px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .friends-container { max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .friend-item { display: flex; align-items: center; justify-content: space-between; background: #101822; padding: 12px 16px; border-radius: 8px; border: 1px solid #2a475e; cursor: pointer; }
+        .friend-item:hover { border-color: #00a2ff; background: #162434; }
+        .friend-item.active { border-color: #00a2ff; background: #0d273a; }
+        .friend-info { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; flex: 1; }
+        .friend-actions { display: flex; gap: 6px; }
+        .btn-friend-accept { background: #00b894; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: bold; }
+        .btn-friend-reject { background: #ff4757; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: bold; }
+        .btn-friend-delete { background: transparent; color: #ff4757; border: 1px solid #ff4757; padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+
+        /* 獨立聊天室 UI */
+        .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; height: 500px; }
+        .chat-sidebar { background: #101822; border-radius: 10px; border: 1px solid #2a475e; padding: 15px; overflow-y: auto; }
+        .chat-main { display: flex; flex-direction: column; background: #101822; border-radius: 10px; border: 1px solid #2a475e; padding: 15px; }
+        .chat-box { flex: 1; background: #090d12; border-radius: 8px; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .chat-msg { background: #2a475e; padding: 10px 14px; border-radius: 8px; max-width: 75%; font-size: 14px; word-break: break-all; }
+        .chat-msg.me { align-self: flex-end; background: #0072ff; }
+        .chat-input-group { display: flex; gap: 10px; }
+
+        /* 更多帳號設定頁面 */
+        .profile-card { max-width: 600px; margin: 0 auto; }
+        .user-avatar-lg { width: 80px; height: 80px; border-radius: 50%; background: #0072ff; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: bold; margin: 0 auto 15px; }
+        .info-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #2a3f5a; }
+        .info-label { color: #8f98a0; font-size: 14px; }
+        .info-value { font-weight: bold; color: #fff; font-size: 15px; display: flex; align-items: center; }
+        .btn-danger { background: #ff4757; color: white; border: none; padding: 12px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 登入/註冊彈窗 -->
+    <div class="auth-overlay" id="auth-modal">
+        <div class="auth-box">
+            <h2 id="auth-title">登入 Game Creator Studio</h2>
+            <div class="auth-tabs">
+                <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">登入</button>
+                <button class="tab-btn" id="tab-register" onclick="switchAuthTab('register')">註冊帳號</button>
+            </div>
+            <div class="form-group">
+                <label>帳號 ID (唯一辨識碼)</label>
+                <input type="text" id="auth-username" placeholder="例如：abc123">
+            </div>
+            <div class="form-group">
+                <label>密碼</label>
+                <input type="password" id="auth-password" placeholder="輸入密碼">
+            </div>
+            <button class="btn-auth" id="auth-btn" onclick="handleAuth()">登入</button>
+            <div style="margin-top: 15px; display: flex; justify-content: center;">
+                <div id="buttonDiv"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 側邊欄選單 -->
+    <div class="sidebar">
+        <div class="nav-item active" onclick="switchPage('home', this)">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-label">首頁</div>
+        </div>
+        <div class="nav-item" onclick="switchPage('design', this)">
+            <div class="nav-icon">📊</div>
+            <div class="nav-label">設計</div>
+        </div>
+        <div class="nav-item" onclick="switchPage('chat', this)">
+            <div class="nav-icon">💬</div>
+            <div class="nav-label">好友聊天</div>
+        </div>
+        <div class="nav-item" onclick="switchPage('more', this)">
+            <div class="nav-icon">⋯</div>
+            <div class="nav-label">更多</div>
+        </div>
+    </div>
+
+    <!-- 3. 主要內容區域 -->
+    <div class="main-container">
+        <!-- 頁首標題欄 -->
+        <div class="top-header">
+            <h2 id="page-header-title" style="margin:0; font-size:22px;">🏠 Game Creator Studio</h2>
+            <div id="user-pill" style="display:flex; align-items:center; gap:10px;">
+                <span id="header-user-name" style="font-weight:bold; display:flex; align-items:center;">未登入</span>
+            </div>
+        </div>
+
+        <!-- 頁面 1：首頁 -->
+        <div class="content-section active" id="page-home">
+            <div class="card">
+                <h3>👥 新增與搜尋好友</h3>
+                <div class="friend-search-group">
+                    <input type="text" id="search-friend-input" placeholder="輸入玩家帳號 ID (例如 abc123)">
+                    <button class="btn-add-friend" onclick="handleSendFriendRequest()">➕ 發送好友邀請</button>
+                </div>
+                <div class="friends-container" id="home-friends-list">
+                    <div style="color:#8f98a0; text-align:center;">讀取好友列表中...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔥 大家熱門製作的遊戲</h3>
+                <div class="game-grid" id="home-game-hall">
+                    <div style="color:#8f98a0; grid-column:1/-1; text-align:center;">載入遊戲中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 頁面 2：設計 -->
+        <div class="content-section" id="page-design">
+            <div class="card">
+                <h3>🚀 發布新遊戲作品</h3>
+                <div class="form-group">
+                    <label>遊戲名稱</label>
+                    <input type="text" id="input-title" placeholder="例如：超級跑酷大冒險">
+                </div>
+                <div class="form-group">
+                    <label>公開權限設定</label>
+                    <select id="input-visibility">
+                        <option value="public">🌐 公開 (發布到大家的上傳遊戲庫中)</option>
+                        <option value="private">🔒 私人 (僅自己可見)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>遊戲封面圖網址 (選填)</label>
+                    <input type="text" id="input-icon" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>選擇遊戲檔案</label>
+                    <input type="file" id="input-file">
+                </div>
+                <button class="btn-submit" onclick="submitData()">公開上架至設計廣場</button>
+            </div>
+
+            <div class="card">
+                <h3>🎮 所有玩家發布的公開遊戲庫</h3>
+                <div class="game-grid" id="design-game-hall">
+                    <div style="color:#8f98a0; grid-column:1/-1; text-align:center;">載入遊戲資料庫中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 頁面 3：好友聊天 -->
+        <div class="content-section" id="page-chat">
+            <div class="card" style="margin-bottom:0;">
+                <h3>💬 好友聊天室</h3>
+                <div class="chat-layout">
+                    <div class="chat-sidebar">
+                        <h4 style="margin-top:0; color:#8f98a0;">好友選擇列表</h4>
+                        <div class="friends-container" id="chat-friends-list"></div>
+                    </div>
+                    <div class="chat-main">
+                        <h4 style="margin-top:0; color:#00a2ff;" id="chat-target-title">請選擇一位好友開始聊天</h4>
+                        <div class="chat-box" id="chat-box">
+                            <div class="chat-msg">系統：請點擊左側好友列表開啟私訊對話。</div>
+                        </div>
+                        <div class="chat-input-group">
+                            <input type="text" id="chat-input" placeholder="輸入訊息...">
+                            <button class="btn-submit" onclick="sendMessage()" style="width: 100px;">發送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 頁面 4：更多 -->
+        <div class="content-section" id="page-more">
+            <div class="card profile-card">
+                <h3>⋯ 個人帳號資訊</h3>
+                <div class="user-avatar-lg" id="profile-avatar">D</div>
+                
+                <div class="info-row">
+                    <span class="info-label">顯示名稱 (暱稱)</span>
+                    <span class="info-value" id="profile-display-name">載入中...</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">帳號 ID (登入用)</span>
+                    <span class="info-value" id="profile-username">載入中...</span>
+                </div>
+                
+                <h3 style="margin-top: 30px;">✏️ 更改顯示名稱 (名字)</h3>
+                <div class="form-group">
+                    <label>新顯示名稱</label>
+                    <input type="text" id="new-display-name-input" placeholder="輸入你想顯示的新名字">
+                </div>
+                <button class="btn-submit" onclick="handleChangeDisplayName()">儲存顯示名稱</button>
+
+                <h3 style="margin-top: 30px;">🔑 更改密碼</h3>
+                <div class="form-group">
+                    <label>目前的舊密碼</label>
+                    <input type="password" id="old-pwd-input" placeholder="輸入舊密碼">
+                </div>
+                <div class="form-group">
+                    <label>設定新密碼</label>
+                    <input type="password" id="new-pwd-input" placeholder="輸入新密碼">
+                </div>
+                <button class="btn-submit" onclick="handleChangePassword()">確認修改密碼</button>
+
+                <button class="btn-danger" onclick="logout()">安全登出帳號</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🎯 Firebase 自動讀取配置 (已帶入你的金鑰)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAmyLLmXnzJmvtVFZLdwMAU_jLJ8i2JXzA",
+            authDomain: "my-game-8bac0.firebaseapp.com",
+            databaseURL: "https://my-game-8bac0-default-rtdb.firebaseio.com",
+            projectId: "my-game-8bac0",
+            storageBucket: "my-game-8bac0.firebasestorage.app",
+            messagingSenderId: "953796189121",
+            appId: "1:953796189121:web:df55c17a5f41e5234b6d40",
+            measurementId: "G-NFJPK4KFT9"
+        };
+
+        // 初始化 Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const GOOGLE_CLIENT_ID = "140010275679-7v2dqihelofvrt9rpc6g3ba8bveqdtqr.apps.googleusercontent.com";
+        const OWNER_ID = "devilcatcat_yt"; // 👑 官方唯一管理員 ID
+
+        let currentUser = null;
+        let currentChatTarget = ""; 
+        let currentAuthMode = "login";
+        let friendsData = {};
+        let globalUsersCache = {};
+
+        const VERIFIED_CHECK = `<span class="verified-badge" title="官方驗證">✓</span>`;
+        const ADMIN_TAG = `<span class="role-tag">🛠️ 管理員</span>`;
+
+        window.addEventListener("DOMContentLoaded", function() {
+            // 自動監視全域使用者與遊戲數據
+            db.ref('users').on('value', snapshot => {
+                globalUsersCache = snapshot.val() || {};
+                if (currentUser) listenToFriendsData();
+            });
+
+            db.ref('games').on('value', snapshot => {
+                const gamesObj = snapshot.val() || {};
+                const gamesList = Object.values(gamesObj);
+                renderGameHall(gamesList);
+            });
+
+            const savedUser = localStorage.getItem("game_studio_current_user");
+            if (savedUser) {
+                const userData = JSON.parse(savedUser);
+                const isOwner = (userData.name.toLowerCase() === OWNER_ID.toLowerCase());
+                loginUser(userData.name, userData.displayName || userData.name, isOwner, userData.customAvatar, false);
+            }
+
+            if (window.google) {
+                google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleResponse });
+                google.accounts.id.renderButton(document.getElementById("buttonDiv"), { theme: "filled_blue", size: "medium", shape: "pill" });
+            }
+        });
+
+        function switchPage(pageId, navEl) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+
+            navEl.classList.add('active');
+            document.getElementById(`page-${pageId}`).classList.add('active');
+
+            const titleMap = { 
+                'home': '🏠 Game Creator Studio', 
+                'design': '📊 設計廣場', 
+                'chat': '💬 好友聊天', 
+                'more': '⋯ 更多設定' 
+            };
+            document.getElementById('page-header-title').innerText = titleMap[pageId];
+        }
+
+        /* ---------------- 雲端遊戲上架 ---------------- */
+        function submitData() {
+            if (!currentUser) { alert('請先登入帳號！'); return; }
+
+            const title = document.getElementById('input-title').value.trim();
+            const visibility = document.getElementById('input-visibility').value;
+            const icon = document.getElementById('input-icon').value.trim();
+            const file = document.getElementById('input-file').files[0];
+
+            if (!title) { alert('請輸入遊戲名稱！'); return; }
+            if (!file) { alert('請選擇遊戲檔案！'); return; }
+
+            const newGameKey = db.ref('games').push().key;
+            const newGame = {
+                id: newGameKey,
+                title: title,
+                author: currentUser.displayName || currentUser.name,
+                authorId: currentUser.name,
+                visibility: visibility,
+                icon: icon,
+                timestamp: Date.now()
+            };
+
+            db.ref('games/' + newGameKey).set(newGame).then(() => {
+                document.getElementById('input-title').value = "";
+                document.getElementById('input-icon').value = "";
+                document.getElementById('input-file').value = "";
+                alert(`🎉 遊戲《${title}》已成功雲端同步上架！`);
+            });
+        }
+
+        function renderGameHall(games) {
+            const homeContainer = document.getElementById("home-game-hall");
+            const designContainer = document.getElementById("design-game-hall");
+            
+            homeContainer.innerHTML = "";
+            designContainer.innerHTML = "";
+
+            const publicGames = games.filter(g => g.visibility === "public").sort((a,b) => b.timestamp - a.timestamp);
+
+            if (publicGames.length === 0) {
+                const emptyHTML = `<div style="color:#8f98a0; grid-column:1/-1; text-align:center; padding:30px 0;">🎮 目前還沒有公開發布的遊戲作品！</div>`;
+                homeContainer.innerHTML = emptyHTML;
+                designContainer.innerHTML = emptyHTML;
+                return;
+            }
+
+            publicGames.forEach(game => {
+                const isOwner = (game.authorId.toLowerCase() === OWNER_ID.toLowerCase());
+                const badgeHTML = isOwner ? `${VERIFIED_CHECK} ${ADMIN_TAG}` : "";
+
+                const card = document.createElement("div");
+                card.className = "game-card";
+                const coverStyle = game.icon ? `background-image: url('${game.icon}');` : "";
+                const coverContent = game.icon ? "" : "🎮";
+
+                card.innerHTML = `
+                    <div class="game-cover" style="${coverStyle}">${coverContent}</div>
+                    <div class="game-info">
+                        <p class="game-title">${game.title}</p>
+                        <div class="game-author">創作者：${game.author} ${badgeHTML}</div>
+                        <button class="btn-play-game" onclick="playGame('${game.title}')">▶ 開始遊玩</button>
+                    </div>
+                `;
+
+                homeContainer.appendChild(card.cloneNode(true));
+                designContainer.appendChild(card);
+            });
+        }
+
+        function playGame(title) { alert(`🚀 正在連線啟動《${title}》，祝你遊玩愉快！`); }
+
+        /* ---------------- 雲端即時好友系統 ---------------- */
+        function handleSendFriendRequest() {
+            if (!currentUser) { alert("請先登入帳號！"); return; }
+            const targetId = document.getElementById("search-friend-input").value.trim();
+
+            if (!targetId) { alert("請輸入要搜尋的玩家 ID！"); return; }
+            if (targetId.toLowerCase() === currentUser.name.toLowerCase()) { alert("你不能新增自己為好友喔！"); return; }
+
+            if (!globalUsersCache[targetId]) {
+                alert(`❌ 找不到帳號 ID「${targetId}」！`);
+                return;
+            }
+
+            db.ref(`friends/${currentUser.name}/${targetId}`).set({ status: 'pending_outgoing' });
+            db.ref(`friends/${targetId}/${currentUser.name}`).set({ status: 'pending_incoming' }).then(() => {
+                document.getElementById("search-friend-input").value = "";
+                alert(`✉️ 已發送雲端好友邀請給 ${targetId}！`);
+            });
+        }
+
+        function acceptFriendRequest(friendId) {
+            db.ref(`friends/${currentUser.name}/${friendId}`).set({ status: 'accepted' });
+            db.ref(`friends/${friendId}/${currentUser.name}`).set({ status: 'accepted' }).then(() => {
+                alert(`🎉 已接受好友邀請！`);
+            });
+        }
+
+        function deleteFriend(friendId) {
+            db.ref(`friends/${currentUser.name}/${friendId}`).remove();
+            db.ref(`friends/${friendId}/${currentUser.name}`).remove();
+        }
+
+        function listenToFriendsData() {
+            if (!currentUser) return;
+            db.ref(`friends/${currentUser.name}`).on('value', snapshot => {
+                friendsData = snapshot.val() || {};
+                renderFriendsList();
+            });
+        }
+
+        function renderFriendsList() {
+            const homeList = document.getElementById("home-friends-list");
+            const chatList = document.getElementById("chat-friends-list");
+            
+            homeList.innerHTML = "";
+            chatList.innerHTML = "";
+
+            const friendKeys = Object.keys(friendsData);
+
+            if (friendKeys.length === 0) {
+                homeList.innerHTML = `<div style="color:#8f98a0; text-align:center;">目前還沒有好友喔！</div>`;
+                chatList.innerHTML = `<div style="color:#8f98a0; text-align:center;">無好友</div>`;
+                return;
+            }
+
+            friendKeys.forEach(friendId => {
+                const itemData = friendsData[friendId];
+                const friendInfo = globalUsersCache[friendId] || { displayName: friendId };
+                const isOwner = (friendId.toLowerCase() === OWNER_ID.toLowerCase());
+                const badgeHTML = isOwner ? `${VERIFIED_CHECK} ${ADMIN_TAG}` : "";
+
+                const item = document.createElement("div");
+                item.className = `friend-item ${currentChatTarget === friendId ? 'active' : ''}`;
+
+                let actionHTML = "";
+                if (itemData.status === 'accepted') {
+                    actionHTML = `
+                        <div class="friend-actions">
+                            <button class="btn-friend-delete" onclick="deleteFriend('${friendId}')">刪除</button>
+                        </div>
+                    `;
+                } else if (itemData.status === 'pending_incoming') {
+                    actionHTML = `
+                        <div class="friend-actions">
+                            <button class="btn-friend-accept" onclick="acceptFriendRequest('${friendId}')">✅ 接受</button>
+                            <button class="btn-friend-reject" onclick="deleteFriend('${friendId}')">✕ 拒絕</button>
+                        </div>
+                    `;
+                } else {
+                    actionHTML = `<span style="font-size:12px; color:#acb2b8;">⏳ 等待對方接受</span>`;
+                }
+
+                item.innerHTML = `
+                    <div class="friend-info" onclick="selectChatFriend('${friendId}', '${itemData.status}')">
+                        <div style="width:30px;height:30px;border-radius:50%;background:#00a2ff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${friendInfo.displayName ? friendInfo.displayName.charAt(0) : friendId.charAt(0)}</div>
+                        <span>${friendInfo.displayName || friendId} <small style="color:#8f98a0;">(@${friendId})</small> ${badgeHTML}</span>
+                    </div>
+                    ${actionHTML}
+                `;
+
+                homeList.appendChild(item.cloneNode(true));
+                chatList.appendChild(item);
+            });
+        }
+
+        /* ---------------- 即時雲端聊天室 ---------------- */
+        function selectChatFriend(friendId, status) {
+            if (status !== 'accepted') { alert("需雙方成為好友後才能開啟聊天室喔！"); return; }
+            currentChatTarget = friendId;
+            const friendInfo = globalUsersCache[friendId] || { displayName: friendId };
+            document.getElementById("chat-target-title").innerText = `💬 與 ${friendInfo.displayName || friendId} (@${friendId}) 的聊天室`;
+            
+            listenToChatMessages();
+            renderFriendsList();
+        }
+
+        function listenToChatMessages() {
+            if (!currentUser || !currentChatTarget) return;
+            const chatId = [currentUser.name, currentChatTarget].sort().join("_");
+            
+            db.ref(`chats/${chatId}`).on('value', snapshot => {
+                const messages = snapshot.val() || {};
+                const chatBox = document.getElementById("chat-box");
+                chatBox.innerHTML = "";
+
+                Object.values(messages).forEach(msg => {
+                    const isMe = msg.sender === currentUser.name;
+                    const badgeHTML = msg.isAdmin ? `${VERIFIED_CHECK}` : "";
+                    const msgEl = document.createElement("div");
+                    msgEl.className = `chat-msg ${isMe ? 'me' : ''}`;
+                    msgEl.innerHTML = `<strong>${msg.senderName} ${badgeHTML}:</strong> ${msg.text}`;
+                    chatBox.appendChild(msgEl);
+                });
+
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        }
+
+        function sendMessage() {
+            if (!currentUser) return;
+            if (!currentChatTarget) { alert("請先點選好友！"); return; }
+            const input = document.getElementById("chat-input");
+            const msgText = input.value.trim();
+            if (!msgText) return;
+
+            const chatId = [currentUser.name, currentChatTarget].sort().join("_");
+            const msgKey = db.ref(`chats/${chatId}`).push().key;
+
+            db.ref(`chats/${chatId}/${msgKey}`).set({
+                sender: currentUser.name,
+                senderName: currentUser.displayName,
+                isAdmin: currentUser.isAdmin,
+                text: msgText,
+                timestamp: Date.now()
+            });
+
+            input.value = "";
+        }
+
+        /* ---------------- 帳號與登入邏輯 ---------------- */
+        function switchAuthTab(mode) {
+            currentAuthMode = mode;
+            document.getElementById("tab-login").className = mode === 'login' ? "tab-btn active" : "tab-btn";
+            document.getElementById("tab-register").className = mode === 'register' ? "tab-btn active" : "tab-btn";
+            document.getElementById("auth-title").innerText = mode === 'login' ? "登入 Game Creator Studio" : "註冊新帳號";
+            document.getElementById("auth-btn").innerText = mode === 'login' ? "登入" : "註冊並自動登入";
+        }
+
+        function handleAuth() {
+            const username = document.getElementById("auth-username").value.trim();
+            const password = document.getElementById("auth-password").value.trim();
+            if (!username || !password) { alert("請輸入完整資料！"); return; }
+
+            const userRef = db.ref(`users/${username}`);
+            userRef.once('value', snapshot => {
+                const existingUser = snapshot.val();
+
+                if (currentAuthMode === "register") {
+                    if (existingUser) { alert("該帳號 ID 已被使用！"); return; }
+                    const isOwner = (username.toLowerCase() === OWNER_ID.toLowerCase());
+                    const newUser = { password: password, displayName: username, isAdmin: isOwner };
+                    userRef.set(newUser).then(() => {
+                        loginUser(username, username, isOwner, null, true);
+                    });
+                } else {
+                    if (!existingUser || existingUser.password !== password) {
+                        alert("帳號 ID 或密碼錯誤！");
+                        return;
+                    }
+                    const isOwner = (username.toLowerCase() === OWNER_ID.toLowerCase());
+                    loginUser(username, existingUser.displayName || username, isOwner, existingUser.customAvatar, true);
+                }
+            });
+        }
+
+        function loginUser(username, displayName, isAdmin, avatar, saveSession) {
+            currentUser = { name: username, displayName: displayName, isAdmin: isAdmin, customAvatar: avatar };
+            if (saveSession) localStorage.setItem("game_studio_current_user", JSON.stringify(currentUser));
+
+            document.getElementById("auth-modal").style.display = "none";
+            
+            const badgeHTML = isAdmin ? `${VERIFIED_CHECK} ${ADMIN_TAG}` : "";
+            document.getElementById("header-user-name").innerHTML = `${displayName} ${badgeHTML}`;
+
+            document.getElementById("profile-display-name").innerText = displayName;
+            document.getElementById("profile-username").innerText = username;
+            document.getElementById("profile-avatar").innerText = displayName.charAt(0);
+
+            listenToFriendsData();
+        }
+
+        function logout() {
+            localStorage.removeItem("game_studio_current_user");
+            location.reload();
+        }
+
+        function handleChangeDisplayName() {
+            const newName = document.getElementById("new-display-name-input").value.trim();
+            if (!newName) { alert("請輸入新名字！"); return; }
+
+            db.ref(`users/${currentUser.name}/displayName`).set(newName).then(() => {
+                currentUser.displayName = newName;
+                localStorage.setItem("game_studio_current_user", JSON.stringify(currentUser));
+                alert("顯示名稱修改成功！");
+                location.reload();
+            });
+        }
+
+        function handleChangePassword() {
+            const oldPwd = document.getElementById("old-pwd-input").value.trim();
+            const newPwd = document.getElementById("new-pwd-input").value.trim();
+
+            if (!oldPwd || !newPwd) { alert("請輸入新舊密碼！"); return; }
+
+            db.ref(`users/${currentUser.name}/password`).once('value', snapshot => {
+                if (snapshot.val() !== oldPwd) {
+                    alert("舊密碼不正確！");
+                    return;
+                }
+                db.ref(`users/${currentUser.name}/password`).set(newPwd).then(() => {
+                    alert("密碼修改成功！");
+                    document.getElementById("old-pwd-input").value = "";
+                    document.getElementById("new-pwd-input").value = "";
+                });
+            });
+        }
+
+        function handleGoogleResponse(response) {
+            alert("Google 快速登入整合完成！");
+        }
+    </script>
+</body>
+</html>
