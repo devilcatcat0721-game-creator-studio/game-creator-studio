@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Game Creator Studio</title>
-  <!-- Favicon (SVG Icon) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%236366f1'/><path d='M30 50 h40 M50 30 v40' stroke='white' stroke-width='8' stroke-linecap='round'/></svg>">
+  
+  <!-- 瀏覽器分頁圖示 (Favicon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='url(%23g)'/><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%238b5cf6'/><stop offset='50%25' stop-color='%23d946ef'/><stop offset='100%25' stop-color='%23ec4899'/></linearGradient></defs><rect x='36' y='36' width='28' height='28' rx='6' fill='%23facc15' transform='rotate(45 50 50)'/></svg>">
   
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -13,14 +14,16 @@
 
   <style>
     :root {
-      --bg-color: #0f172a;
-      --card-bg: #1e293b;
+      --bg-color: #0d1117;
+      --card-bg: #161b22;
+      --panel-bg: #21262d;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --danger: #ef4444;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
+      --text: #f0f6fc;
+      --text-muted: #8b949e;
       --admin-gold: #f59e0b;
+      --border-color: #30363d;
     }
 
     body {
@@ -30,22 +33,124 @@
       color: var(--text);
       display: flex;
       min-height: 100vh;
+      position: relative;
     }
 
-    /* 頂部與側邊欄 */
+    /* 左側邊欄 */
     .sidebar {
-      width: 240px;
+      width: 220px;
       background-color: var(--card-bg);
-      padding: 20px;
+      padding: 20px 15px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
-      border-right: 1px solid #334155;
+      border-right: 1px solid var(--border-color);
+      box-sizing: border-box;
     }
 
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 25px;
+      padding-left: 5px;
+    }
+
+    /* Logo 樣式：紫粉漸層 + 黃色斜方塊 */
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #a855f7 0%, #d946ef 50%, #ec4899 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(217, 70, 239, 0.5);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-logo::after {
+      content: '';
+      width: 14px;
+      height: 14px;
+      background: #facc15;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      box-shadow: 0 0 4px rgba(250, 204, 21, 0.8);
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.2s;
+      text-decoration: none;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background-color: #21262d;
+      color: var(--text);
+    }
+
+    .user-profile {
+      padding-top: 15px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 右側主內容區 */
     .main-content {
       flex: 1;
-      padding: 30px;
+      padding: 25px 35px;
+      overflow-y: auto;
+    }
+
+    .page-section {
+      display: none;
+    }
+    .page-section.active {
+      display: block;
+    }
+
+    /* 右上角固定管理員按鈕 */
+    .admin-trigger-btn {
+      position: fixed;
+      top: 20px;
+      right: 25px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+      z-index: 99;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .admin-trigger-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.6);
     }
 
     /* 按鈕樣式 */
@@ -54,17 +159,135 @@
       color: white;
       border: none;
       padding: 10px 16px;
-      border-radius: 8px;
+      border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
       transition: 0.2s;
     }
     .btn:hover { background-color: var(--accent-hover); }
+    .btn:disabled {
+      background-color: #30363d !important;
+      color: #8b949e !important;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    .btn-secondary { background-color: #30363d; color: var(--text); }
+    .btn-secondary:hover { background-color: #3b424b; }
     .btn-danger { background-color: var(--danger); }
     .btn-danger:hover { background-color: #dc2626; }
     .btn-warning { background-color: var(--admin-gold); color: #000; }
 
-    /* 彈窗 Modal */
+    /* Roblox 風格灰底圓角按鈕 */
+    .roblox-btn-solid {
+      width: 100%;
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .roblox-btn-solid:hover {
+      background: #cbd5e1;
+    }
+
+    /* 區塊卡片 */
+    .section-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 25px;
+    }
+
+    /* 遊戲網格列表 */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 15px;
+    }
+
+    .game-card {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .game-card h4 {
+      margin: 0 0 6px 0;
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+
+    .game-card .tag {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.2);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .game-card p {
+      margin: 0 0 12px 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .game-card .author {
+      font-size: 0.8rem;
+      color: var(--admin-gold);
+      margin-bottom: 10px;
+    }
+
+    /* 管理員專用彈窗面板 */
+    .admin-modal {
+      background: #1e1b4b;
+      border: 2px solid var(--admin-gold);
+      border-radius: 16px;
+      width: 480px;
+      max-width: 95%;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      color: #fff;
+    }
+    .admin-card {
+      background: rgba(255,255,255,0.06);
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    /* 空狀態提示 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.02);
+      border-radius: 8px;
+      border: 1px dashed var(--border-color);
+      margin-top: 10px;
+    }
+
+    /* 通用 Modal 彈窗背景 */
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
@@ -77,127 +300,360 @@
     .modal {
       background: var(--card-bg);
       padding: 25px;
-      border-radius: 12px;
+      border-radius: 16px;
       width: 400px;
       max-width: 90%;
+      border: 1px solid var(--border-color);
       box-shadow: 0 10px 25px rgba(0,0,0,0.5);
     }
 
-    .form-group {
-      margin-bottom: 15px;
+    /* Roblox 風格白底彈窗 */
+    .roblox-modal {
+      background: #f8fafc;
+      color: #0f172a;
+      width: 400px;
+      border-radius: 24px;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
     }
-    .form-group label {
-      display: block;
-      margin-bottom: 5px;
-      color: var(--text-muted);
+    .roblox-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
     }
-    .form-group input {
-      width: 100%;
-      padding: 10px;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: white;
-      box-sizing: border-box;
+    .roblox-header h3 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
     }
+    .roblox-close-btn {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: #64748b;
+      font-weight: bold;
+      line-height: 1;
+      padding: 4px;
+    }
+    .roblox-close-btn:hover { color: #0f172a; }
 
-    /* 管理員面板特別樣式 */
-    .admin-panel {
-      background: #1e1b4b;
-      border: 2px solid var(--admin-gold);
-      border-radius: 12px;
-      padding: 20px;
-      margin-top: 20px;
-    }
-    .admin-card {
-      background: rgba(255,255,255,0.05);
-      padding: 15px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-    }
-
-    /* 封鎖畫面 */
-    #banned-screen {
-      position: fixed;
-      top: 0; left: 0; width: 100vw; height: 100vh;
-      background: #000;
-      color: #ef4444;
+    .account-list {
       display: flex;
       flex-direction: column;
+      gap: 16px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+    }
+    .account-item {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      z-index: 99999;
-      text-align: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+      border-radius: 8px;
+    }
+    .account-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .badge-admin {
-      background: var(--admin-gold);
-      color: black;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.8em;
-      margin-left: 5px;
+    /* 頭像容器 */
+    .account-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: #0b0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      flex-shrink: 0;
     }
-    .badge-verify {
-      color: #3b82f6;
-      margin-left: 3px;
+
+    .account-info {
+      display: flex;
+      flex-direction: column;
     }
+    .account-info .display-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #0f172a;
+    }
+    .account-info .username {
+      font-size: 0.88rem;
+      color: #64748b;
+    }
+
+    /* 右側狀態圖示 */
+    .check-icon-circle {
+      width: 26px;
+      height: 26px;
+      background: #334155;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+    .badge-logged-out {
+      background: #e2e8f0;
+      color: #64748b;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+    .delete-account-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.3rem;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .delete-account-btn:hover { opacity: 1.0; }
+
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 10px; border-radius: 6px;
+      border: 1px solid var(--border-color); background: #0d1117; color: white;
+      box-sizing: border-box; font-family: inherit;
+    }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover, 
+    input:-webkit-autofill:focus {
+      -webkit-text-fill-color: white !important;
+      -webkit-box-shadow: 0 0 0px 1000px #0d1117 inset !important;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    #banned-screen {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #000; color: #ef4444; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; z-index: 99999; text-align: center;
+    }
+
+    .badge-admin { background: var(--admin-gold); color: black; padding: 2px 6px; border-radius: 4px; font-size: 0.75em; margin-left: 5px; }
+    .badge-verify { color: #3b82f6; margin-left: 3px; }
   </style>
 </head>
 <body>
 
-  <!-- 被封鎖時顯示的畫面 -->
+  <!-- 右上角管理員按鈕 (僅管理員可見) -->
+  <button id="admin-trigger-btn" class="admin-trigger-btn" style="display: none;" onclick="openAdminModal()">
+    ⚙️ 管理員面板
+  </button>
+
+  <!-- 被封鎖畫面 -->
   <div id="banned-screen" style="display: none;">
     <h1 style="font-size: 3rem; margin-bottom: 10px;">🚫 您已被系統永久封鎖</h1>
-    <p style="font-size: 1.2rem; color: #94a3b8;">由於違反社群規範，您的 IP 位置已被禁止存取此網站。</p>
+    <p style="font-size: 1.2rem; color: #8b949e;">由於違反社群規範，您的 IP 位置已被禁止存取此網站。</p>
   </div>
 
-  <!-- 側邊欄 -->
+  <!-- 左側邊欄 -->
   <div class="sidebar">
-    <h2>🎮 Game Studio</h2>
-    <div id="user-info">
-      <span id="display-name">未登入</span>
+    <div class="brand">
+      <div class="brand-logo"></div>
+      <span>Game Studio</span>
     </div>
-    <button class="btn" onclick="openAuthModal()" id="auth-btn">登入 / 註冊</button>
-    <button class="btn btn-danger" onclick="logout()" id="logout-btn" style="display:none;">登出</button>
+
+    <div class="nav-menu">
+      <div class="nav-item active" id="nav-home" onclick="switchPage('home')">🏠 首頁</div>
+      <div class="nav-item" id="nav-design" onclick="switchPage('design')">🎨 設計</div>
+      <div class="nav-item" id="nav-chat" onclick="switchPage('chat')">💬 好友聊天</div>
+      <div class="nav-item" id="nav-more" onclick="switchPage('more')">⚙️ 更多</div>
+      
+      <!-- YouTube & Discord 社群連結 -->
+      <a class="nav-item" href="https://www.youtube.com/@devilcatcat-roblox" target="_blank" style="color: #ff4d4d;">▶️ YouTube 頻道</a>
+      <a class="nav-item" href="https://discord.gg/E5cnNQyKHQ" target="_blank" style="color: #5865f2;">💬 Discord 社群</a>
+    </div>
+
+    <div class="user-profile">
+      <div id="user-info" style="margin-bottom: 5px;">
+        <span id="display-name" style="font-size: 0.9rem; color: var(--text-muted);">未登入</span>
+      </div>
+      
+      <!-- 登入 / 註冊 按鈕 -->
+      <button class="btn" style="width:100%;" onclick="openAuthModal()" id="auth-btn">登入 / 註冊</button>
+      
+      <!-- 登入後顯示：切換帳戶 & 登出 -->
+      <button class="btn btn-secondary" style="width:100%; display:none;" onclick="openSwitchAccountMenu()" id="switch-btn">切換帳戶</button>
+      <button class="btn btn-secondary" style="width:100%; display:none;" onclick="openLogoutConfirmModal()" id="logout-btn">登出</button>
+    </div>
   </div>
 
   <!-- 主內容區 -->
   <div class="main-content">
-    <h1>歡迎來到 Game Creator Studio</h1>
-    <p>這裡是可以創作與分享遊戲的平台！</p>
 
-    <!-- 管理員專用面板 (預設隱藏) -->
-    <div id="admin-panel" class="admin-panel" style="display: none;">
-      <h2>🛠️ 管理員最高控制面板</h2>
-      <hr style="border-color: var(--admin-gold); margin-bottom: 20px;">
-
-      <!-- 1. 給予改名次數 -->
-      <div class="admin-card">
-        <h3>✏️ 發放 ID 修改次數</h3>
-        <div style="display: flex; gap: 10px;">
-          <input type="text" id="grant-name-id" placeholder="目標帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white;">
-          <input type="number" id="grant-name-count" placeholder="次數 (例如: 1)" min="1" style="width: 100px; padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white;">
-          <button class="btn btn-warning" onclick="grantNameChange()">發放次數</button>
+    <!-- 首頁主要內容 -->
+    <div id="page-home" class="page-section active">
+      <div class="section-card">
+        <h3>👥 新增與搜尋好友</h3>
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <input type="text" id="search-friend-input" autocomplete="off" placeholder="輸入玩家帳號 ID (例如 abc123)" style="flex:1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: #0d1117; color: white;">
+          <button class="btn" onclick="sendFriendRequest()">發送好友邀請</button>
         </div>
       </div>
 
-      <!-- 2. 封鎖帳號 (連同 IP) -->
-      <div class="admin-card">
-        <h3>🚫 封鎖帳號與 IP</h3>
-        <div style="display: flex; gap: 10px;">
-          <input type="text" id="ban-user-id" placeholder="要封鎖的帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white;">
-          <button class="btn btn-danger" onclick="banUser()">執行 IP 封鎖</button>
+      <div class="section-card">
+        <h3>🔥 大家熱門製作的遊戲</h3>
+        <div id="home-games-container">
+          <div class="empty-state">
+            <p style="font-size: 1.5rem; margin-bottom: 8px;">🎮</p>
+            <p style="margin: 0; font-weight: bold;">目前還沒有玩家製作遊戲喔！</p>
+            <p style="margin: 5px 0 0 0; font-size: 0.85rem;">快點擊左側的【設計】頁面創作第一個遊戲吧！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設計頁面 -->
+    <div id="page-design" class="page-section">
+      <div class="section-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="margin: 0;">🎨 遊戲設計工作坊</h3>
+            <p style="color: var(--text-muted); margin: 5px 0 0 0;">在這裡你可以開始構思、發布並管理你的遊戲作品！</p>
+          </div>
+          <button class="btn" onclick="openCreateGameModal()">➕ 建立新遊戲專案</button>
         </div>
       </div>
 
-      <!-- 3. 管理員權限發放 / 收回 -->
+      <div class="section-card">
+        <h3>📂 我發布的遊戲專案</h3>
+        <div id="my-games-container">
+          <div class="empty-state">
+            <p style="margin: 0;">你還沒有發布任何遊戲喔，點擊上方按鈕建立第一個作品吧！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 好友聊天頁面 -->
+    <div id="page-chat" class="page-section">
+      <div class="section-card">
+        <h3>💬 好友聊天室</h3>
+        <div class="empty-state">
+          <p style="font-size: 1.5rem; margin-bottom: 8px;">💌</p>
+          <p style="margin: 0; font-weight: bold;">暫時沒有好友聯絡人</p>
+          <p style="margin: 5px 0 0 0; font-size: 0.85rem;">請先在首頁搜尋並發送好友邀請吧！</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 更多設定頁面 -->
+    <div id="page-more" class="page-section">
+      <div class="section-card">
+        <h3>⚙️ 個人帳號設定</h3>
+        <div id="setting-logged-in" style="display: none;">
+          <div style="margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 8px;">
+            <p style="margin: 0 0 8px 0; color: var(--text-muted);">目前帳號 ID：<b id="setting-current-id" style="color: white;">-</b></p>
+            <p style="margin: 0; color: var(--text-muted);">剩餘修改 ID 次數：<span id="setting-quota-count" style="color: var(--admin-gold); font-weight: bold;">0</span> 次</p>
+          </div>
+
+          <div class="form-group" style="max-width: 400px;">
+            <label>修改帳號 ID (改名)</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="text" id="edit-new-id" autocomplete="off" placeholder="輸入新的 ID">
+              <button class="btn" style="white-space: nowrap;" onclick="updateUserID()">更新 ID</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="max-width: 400px; margin-top: 25px;">
+            <label>修改密碼</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="password" id="edit-new-pass" autocomplete="new-password" placeholder="輸入新密碼">
+              <button class="btn" style="white-space: nowrap;" onclick="updatePassword()">更新密碼</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="setting-not-logged-in" class="empty-state">
+          <p style="margin: 0; font-weight: bold;">請先登入帳號以管理個人設定喔！</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 建立遊戲專案 Modal 彈窗 -->
+  <div id="create-game-modal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <h3 style="margin-top: 0;">🚀 建立新遊戲專案</h3>
+      
+      <div class="form-group">
+        <label>遊戲名稱</label>
+        <input type="text" id="game-title-input" placeholder="例如: 超級障礙賽跑">
+      </div>
+
+      <div class="form-group">
+        <label>遊戲類型</label>
+        <select id="game-category-input">
+          <option value="動作冒險">動作冒險 ⚔️</option>
+          <option value="障礙跑酷">障礙跑酷 🏃</option>
+          <option value="模擬經營">模擬經營 🏗️</option>
+          <option value="益智解謎">益智解謎 🧠</option>
+          <option value="射擊對戰">射擊對戰 🎯</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>遊戲簡介</label>
+        <textarea id="game-desc-input" rows="3" placeholder="簡單介紹一下你的遊戲玩法吧..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>遊戲連結 (Roblox 或 Scratch 頁面 URL)</label>
+        <input type="url" id="game-url-input" placeholder="https://...">
+      </div>
+
+      <button class="btn" style="width: 100%;" onclick="publishNewGame()">發布遊戲作品</button>
+      <button class="btn btn-secondary" style="width: 100%; margin-top: 10px;" onclick="closeCreateGameModal()">取消</button>
+    </div>
+  </div>
+
+  <!-- 管理員專用彈窗 (點擊右上角按鈕觸發) -->
+  <div id="admin-modal" class="modal-overlay" style="display: none;">
+    <div class="admin-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h2 style="margin: 0; color: var(--admin-gold);">🛠️ 管理員最高控制面板</h2>
+        <button onclick="closeAdminModal()" style="background: none; border: none; color: #8b949e; font-size: 1.5rem; cursor: pointer;">✕</button>
+      </div>
+      <hr style="border-color: var(--admin-gold); margin-bottom: 15px;">
+
       <div class="admin-card">
-        <h3>👑 管理員權限控制 (副管理員)</h3>
-        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-          <input type="text" id="admin-user-id" placeholder="目標帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white;">
-          <button class="btn" onclick="toggleAdminPermission(true)">給予管理員</button>
-          <button class="btn btn-danger" onclick="toggleAdminPermission(false)">收回管理員</button>
+        <h4 style="margin-top:0;">✏️ 發放 ID 修改次數</h4>
+        <div style="display: flex; gap: 10px;">
+          <input type="text" id="grant-name-id" autocomplete="off" placeholder="目標帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white; width: 100%;">
+          <input type="number" id="grant-name-count" autocomplete="off" placeholder="次數" min="1" style="width: 80px; padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white;">
+          <button class="btn btn-warning" style="white-space: nowrap;" onclick="grantNameChange()">發放</button>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h4 style="margin-top:0;">🚫 封鎖帳號與 IP</h4>
+        <div style="display: flex; gap: 10px;">
+          <input type="text" id="ban-user-id" autocomplete="off" placeholder="要封鎖的帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white; width: 100%;">
+          <button class="btn btn-danger" style="white-space: nowrap;" onclick="banUser()">執行 IP 封鎖</button>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h4 style="margin-top:0;">👑 管理員權限控制 (副管理員)</h4>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="admin-user-id" autocomplete="off" placeholder="目標帳號 ID" style="padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white; width: 100%;">
+          <button class="btn" style="white-space: nowrap;" onclick="toggleAdminPermission(true)">給予</button>
+          <button class="btn btn-danger" style="white-space: nowrap;" onclick="toggleAdminPermission(false)">收回</button>
         </div>
       </div>
     </div>
@@ -206,54 +662,230 @@
   <!-- 登入 / 註冊 彈窗 -->
   <div id="auth-modal" class="modal-overlay" style="display: none;">
     <div class="modal">
-      <h2 id="modal-title">登入帳號</h2>
+      <h3 id="modal-title" style="margin-top: 0;">登入帳號</h3>
       
       <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-        <button class="btn" style="flex:1;" onclick="switchAuthMode('login')">登入</button>
-        <button class="btn" style="flex:1; background: #475569;" onclick="switchAuthMode('register')">註冊</button>
+        <button class="btn" id="tab-login" style="flex:1;" onclick="switchAuthMode('login')">登入</button>
+        <button class="btn" id="tab-register" style="flex:1; background: #30363d;" onclick="switchAuthMode('register')">註冊</button>
       </div>
 
       <div class="form-group">
         <label>帳號 ID</label>
-        <input type="text" id="auth-id" placeholder="例如: devilcatcat_yt">
+        <input type="text" id="auth-id" autocomplete="off" placeholder="例如: abc123" oninput="validateAuthInputs()">
       </div>
 
       <div class="form-group" id="gmail-group" style="display: none;">
         <label>Gmail 信箱</label>
-        <input type="email" id="auth-gmail" placeholder="example@gmail.com">
+        <input type="email" id="auth-gmail" autocomplete="off" placeholder="example@gmail.com" oninput="validateAuthInputs()">
       </div>
 
       <div class="form-group">
         <label>密碼</label>
-        <input type="password" id="auth-pass" placeholder="輸入密碼">
+        <input type="password" id="auth-pass" autocomplete="new-password" placeholder="輸入密碼" oninput="validateAuthInputs()">
       </div>
 
       <button class="btn" style="width: 100%;" id="auth-submit-btn" onclick="handleAuth()">登入</button>
-      <button class="btn btn-danger" style="width: 100%; margin-top: 10px;" onclick="closeAuthModal()">取消</button>
+      <button class="btn btn-secondary" style="width: 100%; margin-top: 10px;" onclick="closeAuthModal()">取消</button>
+    </div>
+  </div>
+
+  <!-- 切換帳號 彈窗 -->
+  <div id="switch-account-modal" class="modal-overlay" style="display: none;">
+    <div class="roblox-modal">
+      <div class="roblox-header">
+        <h3>切換帳號</h3>
+        <button class="roblox-close-btn" onclick="closeSwitchAccountMenu()">✕</button>
+      </div>
+
+      <div class="account-list" id="switch-accounts-list"></div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <button class="roblox-btn-solid" onclick="addNewAccount()">新增帳號</button>
+        <button class="roblox-btn-solid" onclick="manageAccounts()">管理帳號</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理帳號 彈窗 -->
+  <div id="manage-accounts-modal" class="modal-overlay" style="display: none;">
+    <div class="roblox-modal">
+      <div class="roblox-header">
+        <h3>管理帳號</h3>
+        <button class="roblox-close-btn" onclick="closeManageAccountsModal()">✕</button>
+      </div>
+
+      <div class="account-list" id="saved-accounts-list"></div>
+    </div>
+  </div>
+
+  <!-- 防呆確定登出 彈窗 -->
+  <div id="logout-confirm-modal" class="modal-overlay" style="display: none;">
+    <div class="roblox-modal" style="text-align: center;">
+      <div style="font-size: 3rem; margin-bottom: 10px;">⚠️</div>
+      <h3 style="margin: 0 0 10px 0; font-size: 1.4rem; color: #0f172a;">確定要登出嗎？</h3>
+      <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 25px;">登出後，需要再次輸入密碼才能登入此帳號。</p>
+      
+      <div style="display: flex; gap: 12px;">
+        <button class="btn btn-secondary" style="flex: 1; padding: 12px; border-radius: 12px; font-weight: bold;" onclick="closeLogoutConfirmModal()">取消</button>
+        <button class="btn btn-danger" style="flex: 1; padding: 12px; border-radius: 12px; font-weight: bold;" onclick="confirmLogout()">確定登出</button>
+      </div>
     </div>
   </div>
 
   <script>
-    // Firebase 配置
     const firebaseConfig = {
       databaseURL: "https://my-game-8bac0-default-rtdb.firebaseio.com"
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const OWNER_ID = "devilcatcat_yt"; // 創辦人官方 ID
+    const OWNER_ID = "devilcatcat_yt";
     let currentUser = null;
     let userIp = "";
     let authMode = "login";
 
-    // 1. 初始化：檢查 IP 是否被封鎖
+    const AVATAR_SVG = `
+      <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#0b0e14"/>
+        <rect x="20" y="20" width="60" height="60" rx="10" fill="none" stroke="#8b5cf6" stroke-width="8"/>
+        <rect x="30" y="30" width="40" height="40" rx="4" fill="#0b0e14"/>
+        <path d="M 50 34 Q 50 50 34 50 Q 50 50 50 66 Q 50 50 66 50 Q 50 50 50 34 Z" fill="#22d3ee"/>
+        <circle cx="62" cy="62" r="4.5" fill="#22d3ee"/>
+      </svg>
+    `;
+
+    function switchPage(pageId) {
+      document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+      const targetPage = document.getElementById(`page-${pageId}`);
+      const targetNav = document.getElementById(`nav-${pageId}`);
+      
+      if (targetPage) targetPage.classList.add('active');
+      if (targetNav) targetNav.classList.add('active');
+
+      if (pageId === 'more' && currentUser) {
+        loadUserSettings();
+      }
+    }
+
+    function openAdminModal() { document.getElementById("admin-modal").style.display = "flex"; }
+    function closeAdminModal() { document.getElementById("admin-modal").style.display = "none"; }
+
+    /* 遊戲編輯器控制 */
+    function openCreateGameModal() {
+      if (!currentUser) {
+        alert("請先登入帳號才能建立遊戲專案喔！");
+        openAuthModal();
+        return;
+      }
+      document.getElementById("create-game-modal").style.display = "flex";
+    }
+
+    function closeCreateGameModal() {
+      document.getElementById("create-game-modal").style.display = "none";
+    }
+
+    async function publishNewGame() {
+      const title = document.getElementById("game-title-input").value.trim();
+      const category = document.getElementById("game-category-input").value;
+      const desc = document.getElementById("game-desc-input").value.trim();
+      const url = document.getElementById("game-url-input").value.trim();
+
+      if (!title || !desc) {
+        alert("請填寫遊戲名稱與簡介！");
+        return;
+      }
+
+      const newGameRef = db.ref("games").push();
+      await newGameRef.set({
+        id: newGameRef.key,
+        title: title,
+        category: category,
+        desc: desc,
+        url: url || "#",
+        author: currentUser,
+        createdAt: Date.now()
+      });
+
+      alert("🎉 遊戲作品成功發布！");
+      document.getElementById("game-title-input").value = "";
+      document.getElementById("game-desc-input").value = "";
+      document.getElementById("game-url-input").value = "";
+      closeCreateGameModal();
+    }
+
+    function loadGames() {
+      db.ref("games").on('value', (snapshot) => {
+        const gamesData = snapshot.val();
+        const homeContainer = document.getElementById("home-games-container");
+        const myContainer = document.getElementById("my-games-container");
+
+        if (!gamesData) {
+          homeContainer.innerHTML = `<div class="empty-state"><p>目前還沒有玩家製作遊戲喔！</p></div>`;
+          myContainer.innerHTML = `<div class="empty-state"><p>你還沒有發布任何遊戲喔！</p></div>`;
+          return;
+        }
+
+        const gamesList = Object.values(gamesData).reverse();
+
+        // 渲染首頁熱門遊戲
+        let homeHtml = `<div class="game-grid">`;
+        gamesList.forEach(game => {
+          homeHtml += `
+            <div class="game-card">
+              <div>
+                <span class="tag">${game.category}</span>
+                <h4>${game.title}</h4>
+                <div class="author">👤 創作者：${game.author}</div>
+                <p>${game.desc}</p>
+              </div>
+              <button class="btn" style="width:100%; margin-top: 10px;" onclick="window.open('${game.url}', '_blank')">🎮 開始遊玩</button>
+            </div>
+          `;
+        });
+        homeHtml += `</div>`;
+        homeContainer.innerHTML = homeHtml;
+
+        // 渲染「我的遊戲」
+        if (currentUser) {
+          const myGames = gamesList.filter(g => g.author.toLowerCase() === currentUser.toLowerCase());
+          if (myGames.length > 0) {
+            let myHtml = `<div class="game-grid">`;
+            myGames.forEach(game => {
+              myHtml += `
+                <div class="game-card">
+                  <div>
+                    <span class="tag">${game.category}</span>
+                    <h4>${game.title}</h4>
+                    <p>${game.desc}</p>
+                  </div>
+                  <button class="btn btn-danger" style="width:100%; margin-top: 10px;" onclick="deleteGame('${game.id}')">🗑️ 刪除作品</button>
+                </div>
+              `;
+            });
+            myHtml += `</div>`;
+            myContainer.innerHTML = myHtml;
+          } else {
+            myContainer.innerHTML = `<div class="empty-state"><p>你還沒有發布任何遊戲喔！</p></div>`;
+          }
+        }
+      });
+    }
+
+    async function deleteGame(gameId) {
+      if (confirm("確定要刪除這個遊戲作品嗎？")) {
+        await db.ref(`games/${gameId}`).remove();
+        alert("已刪除遊戲！");
+      }
+    }
+
     async function initSystem() {
       try {
         const res = await fetch("https://api.ipify.org?format=json");
         const data = await res.json();
-        userIp = data.ip.replace(/\./g, "_"); // Firebase 鍵值不能包含點，取代為底線
+        userIp = data.ip.replace(/\./g, "_");
 
-        // 檢查 IP 是否在黑名單中
         const banSnap = await db.ref(`banned_ips/${userIp}`).once('value');
         if (banSnap.exists()) {
           document.getElementById("banned-screen").style.display = "flex";
@@ -263,37 +895,192 @@
         console.warn("無法取得 IP，繼續載入");
       }
 
-      // 自動恢復登入狀態
+      loadGames();
+
       const savedUser = localStorage.getItem("studio_user");
       if (savedUser) {
         loginUser(savedUser);
       }
     }
 
-    // 切換登入 / 註冊 模式
+    function getSavedAccounts() {
+      return JSON.parse(localStorage.getItem("studio_saved_accounts") || "[]");
+    }
+
+    function addSavedAccount(id) {
+      let accounts = getSavedAccounts();
+      if (!accounts.includes(id)) {
+        accounts.push(id);
+        localStorage.setItem("studio_saved_accounts", JSON.stringify(accounts));
+      }
+    }
+
+    function removeSavedAccount(id) {
+      let accounts = getSavedAccounts();
+      accounts = accounts.filter(acc => acc !== id);
+      localStorage.setItem("studio_saved_accounts", JSON.stringify(accounts));
+      
+      if (currentUser === id) {
+        confirmLogout();
+      } else {
+        renderManageAccountsList();
+      }
+    }
+
+    function switchDirectlyToAccount(id) {
+      closeSwitchAccountMenu();
+      loginUser(id);
+    }
+
     function switchAuthMode(mode) {
       authMode = mode;
       document.getElementById("modal-title").innerText = mode === 'login' ? '登入帳號' : '註冊帳號';
       document.getElementById("gmail-group").style.display = mode === 'register' ? 'block' : 'none';
       document.getElementById("auth-submit-btn").innerText = mode === 'login' ? '登入' : '註冊並登入';
+      
+      if (mode === 'login') {
+        document.getElementById("tab-login").style.background = "var(--accent)";
+        document.getElementById("tab-register").style.background = "#30363d";
+      } else {
+        document.getElementById("tab-login").style.background = "#30363d";
+        document.getElementById("tab-register").style.background = "var(--accent)";
+      }
+      validateAuthInputs();
     }
 
-    function openAuthModal() {
-      document.getElementById("auth-modal").style.display = "flex";
+    function validateAuthInputs() {
+      const id = document.getElementById("auth-id").value.trim();
+      const pass = document.getElementById("auth-pass").value.trim();
+      const gmail = document.getElementById("auth-gmail").value.trim();
+      const submitBtn = document.getElementById("auth-submit-btn");
+
+      if (authMode === 'login') {
+        submitBtn.disabled = !(id && pass);
+      } else {
+        submitBtn.disabled = !(id && pass && gmail);
+      }
     }
 
-    function closeAuthModal() {
-      document.getElementById("auth-modal").style.display = "none";
+    function openAuthModal() { 
+      document.getElementById("auth-modal").style.display = "flex"; 
+      validateAuthInputs();
+    }
+    function closeAuthModal() { document.getElementById("auth-modal").style.display = "none"; }
+
+    function openSwitchAccountMenu() {
+      renderSwitchAccountsList();
+      document.getElementById("switch-account-modal").style.display = "flex";
     }
 
-    // 處理 登入 / 註冊 邏輯
+    function closeSwitchAccountMenu() {
+      document.getElementById("switch-account-modal").style.display = "none";
+    }
+
+    function renderSwitchAccountsList() {
+      const listContainer = document.getElementById("switch-accounts-list");
+      const savedAccounts = getSavedAccounts();
+
+      if (savedAccounts.length === 0) {
+        listContainer.innerHTML = `<div style="text-align: center; color: #64748b; padding: 20px;">沒有儲存的帳號</div>`;
+        return;
+      }
+
+      let html = "";
+      savedAccounts.forEach(accId => {
+        const isCurrent = (currentUser && currentUser.toLowerCase() === accId.toLowerCase());
+        
+        html += `
+          <div class="account-item">
+            <div class="account-left" onclick="${!isCurrent ? `switchDirectlyToAccount('${accId}')` : ''}" style="${!isCurrent ? 'cursor: pointer;' : ''}">
+              <div class="account-avatar">${AVATAR_SVG}</div>
+              <div class="account-info">
+                <span class="display-name">${accId}</span>
+                <span class="username">@${accId}</span>
+              </div>
+            </div>
+            <div>
+              ${isCurrent 
+                ? `<div class="check-icon-circle">✓</div>` 
+                : `<span class="badge-logged-out" style="cursor: pointer;" onclick="switchDirectlyToAccount('${accId}')">已登出</span>`}
+            </div>
+          </div>
+        `;
+      });
+
+      listContainer.innerHTML = html;
+    }
+
+    function manageAccounts() {
+      closeSwitchAccountMenu();
+      renderManageAccountsList();
+      document.getElementById("manage-accounts-modal").style.display = "flex";
+    }
+
+    function closeManageAccountsModal() {
+      document.getElementById("manage-accounts-modal").style.display = "none";
+    }
+
+    function renderManageAccountsList() {
+      const listContainer = document.getElementById("saved-accounts-list");
+      const savedAccounts = getSavedAccounts();
+
+      if (savedAccounts.length === 0) {
+        listContainer.innerHTML = `<div style="text-align: center; color: #64748b; padding: 20px;">沒有儲存的帳號</div>`;
+        return;
+      }
+
+      let html = "";
+      savedAccounts.forEach(accId => {
+        const isCurrent = (currentUser && currentUser.toLowerCase() === accId.toLowerCase());
+        
+        html += `
+          <div class="account-item">
+            <div class="account-left">
+              <div class="account-avatar">${AVATAR_SVG}</div>
+              <div class="account-info">
+                <span class="display-name">${accId}</span>
+                <span class="username">@${accId}</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              ${!isCurrent ? `<span class="badge-logged-out">已登出</span>` : ''}
+              <button class="delete-account-btn" onclick="removeSavedAccount('${accId}')" title="刪除帳號紀錄">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+
+      listContainer.innerHTML = html;
+    }
+
+    function addNewAccount() {
+      closeSwitchAccountMenu();
+      switchAuthMode('login');
+      document.getElementById("auth-id").value = "";
+      document.getElementById("auth-pass").value = "";
+      openAuthModal();
+    }
+
+    function openLogoutConfirmModal() {
+      document.getElementById("logout-confirm-modal").style.display = "flex";
+    }
+
+    function closeLogoutConfirmModal() {
+      document.getElementById("logout-confirm-modal").style.display = "none";
+    }
+
+    function confirmLogout() {
+      localStorage.removeItem("studio_user");
+      location.reload();
+    }
+
     async function handleAuth() {
       const id = document.getElementById("auth-id").value.trim().toLowerCase();
       const pass = document.getElementById("auth-pass").value.trim();
       const gmail = document.getElementById("auth-gmail").value.trim();
 
       if (!id || !pass) {
-        alert("請填寫所有必要欄位！");
+        alert("請填寫所有欄位！");
         return;
       }
 
@@ -301,16 +1088,9 @@
       const snap = await userRef.once('value');
 
       if (authMode === 'register') {
-        if (snap.exists()) {
-          alert("該帳號 ID 已存在！");
-          return;
-        }
-        if (!gmail) {
-          alert("註冊時請輸入 Gmail！");
-          return;
-        }
+        if (snap.exists()) { alert("該帳號 ID 已存在！"); return; }
+        if (!gmail) { alert("請輸入 Gmail！"); return; }
 
-        // 寫入新使用者
         await userRef.set({
           password: pass,
           gmail: gmail,
@@ -320,159 +1100,184 @@
         });
 
         alert("註冊成功！");
+        addSavedAccount(id);
         loginUser(id);
         closeAuthModal();
       } else {
-        // 登入
-        if (!snap.exists()) {
-          alert("帳號不存在！");
-          return;
-        }
-        if (snap.val().password !== pass) {
-          alert("密碼錯誤！");
-          return;
-        }
+        if (!snap.exists()) { alert("帳號不存在！"); return; }
+        if (snap.val().password !== pass) { alert("密碼錯誤！"); return; }
 
-        // 更新最後登入 IP
-        if (userIp) {
-          userRef.update({ lastIp: userIp });
-        }
-
+        if (userIp) { userRef.update({ lastIp: userIp }); }
+        addSavedAccount(id);
         loginUser(id);
         closeAuthModal();
       }
     }
 
-    // 登入成功處理
     async function loginUser(id) {
       currentUser = id;
       localStorage.setItem("studio_user", id);
+      addSavedAccount(id);
 
-      // 檢查是否為 OWNER 或獲授權的管理員
       const isOwner = (id.toLowerCase() === OWNER_ID.toLowerCase());
       const adminSnap = await db.ref(`admins/${id}`).once('value');
       const isAdmin = isOwner || adminSnap.exists();
 
-      // 顯示 UI 暱稱標籤
       let badgeHtml = "";
       if (isAdmin) badgeHtml += `<span class="badge-admin">🛠️ 管理員</span>`;
       if (isOwner) badgeHtml += `<span class="badge-verify">✓</span>`;
 
       document.getElementById("display-name").innerHTML = `<b>${id}</b> ${badgeHtml}`;
       document.getElementById("auth-btn").style.display = "none";
+      document.getElementById("switch-btn").style.display = "block";
       document.getElementById("logout-btn").style.display = "block";
 
-      // 如果有管理員權限，顯示管理員面板
+      document.getElementById("setting-logged-in").style.display = "block";
+      document.getElementById("setting-not-logged-in").style.display = "none";
+
       if (isAdmin) {
-        document.getElementById("admin-panel").style.display = "block";
+        document.getElementById("admin-trigger-btn").style.display = "flex";
       } else {
-        document.getElementById("admin-panel").style.display = "none";
+        document.getElementById("admin-trigger-btn").style.display = "none";
       }
+
+      loadUserSettings();
     }
 
-    function logout() {
-      localStorage.removeItem("studio_user");
-      location.reload();
+    async function loadUserSettings() {
+      if (!currentUser) return;
+      document.getElementById("setting-current-id").innerText = currentUser;
+      
+      const isOwner = (currentUser.toLowerCase() === OWNER_ID.toLowerCase());
+      if (isOwner) {
+        document.getElementById("setting-quota-count").innerText = "無限 (最高權限)";
+        return;
+      }
+
+      const snap = await db.ref(`users/${currentUser}/nameChangeQuota`).once('value');
+      const quota = snap.val() || 0;
+      document.getElementById("setting-quota-count").innerText = quota;
     }
 
-    /* ---------------- 管理員面板核心功能 ---------------- */
+    async function updateUserID() {
+      if (!currentUser) return;
+      const newId = document.getElementById("edit-new-id").value.trim().toLowerCase();
+      if (!newId) { alert("請輸入新的 ID！"); return; }
+      if (newId === currentUser) { alert("新舊 ID 不能相同！"); return; }
 
-    // 1. 發放改名次數
+      const isOwner = (currentUser.toLowerCase() === OWNER_ID.toLowerCase());
+      const userSnap = await db.ref(`users/${currentUser}`).once('value');
+      const userData = userSnap.val();
+      const currentQuota = userData.nameChangeQuota || 0;
+
+      if (!isOwner && currentQuota <= 0) {
+        alert("您目前沒有修改 ID 的額度，請向管理員申請！");
+        return;
+      }
+
+      const checkNewSnap = await db.ref(`users/${newId}`).once('value');
+      if (checkNewSnap.exists()) {
+        alert("該帳號 ID 已被其他人佔用了，請更換一個！");
+        return;
+      }
+
+      const updatedUserData = { ...userData };
+      if (!isOwner) updatedUserData.nameChangeQuota = currentQuota - 1;
+
+      await db.ref(`users/${newId}`).set(updatedUserData);
+      await db.ref(`users/${currentUser}`).remove();
+
+      removeSavedAccount(currentUser);
+      alert("帳號 ID 修改成功！請使用新 ID 重新載入系統。");
+      document.getElementById("edit-new-id").value = "";
+      loginUser(newId);
+    }
+
+    async function updatePassword() {
+      if (!currentUser) return;
+      const newPass = document.getElementById("edit-new-pass").value.trim();
+      if (!newPass) { alert("請輸入新密碼！"); return; }
+
+      await db.ref(`users/${currentUser}/password`).set(newPass);
+      alert("密碼修改成功！");
+      document.getElementById("edit-new-pass").value = "";
+    }
+
+    async function sendFriendRequest() {
+      if (!currentUser) {
+        alert("請先登入帳號才能發送好友邀請喔！");
+        openAuthModal();
+        return;
+      }
+
+      const targetId = document.getElementById("search-friend-input").value.trim().toLowerCase();
+      if (!targetId) { alert("請輸入要搜尋的玩家帳號 ID！"); return; }
+      if (targetId === currentUser.toLowerCase()) { alert("不能新增自己為好友喔！"); return; }
+
+      const userSnap = await db.ref(`users/${targetId}`).once('value');
+      if (!userSnap.exists()) {
+        alert("找不到該玩家帳號，請確認 ID 是否輸入正確！");
+        return;
+      }
+
+      await db.ref(`friend_requests/${targetId}/${currentUser}`).set({
+        timestamp: Date.now(),
+        status: 'pending'
+      });
+
+      alert(`已成功發送好友邀請給 ${targetId}！`);
+      document.getElementById("search-friend-input").value = "";
+    }
+
     async function grantNameChange() {
       const targetId = document.getElementById("grant-name-id").value.trim().toLowerCase();
       const count = parseInt(document.getElementById("grant-name-count").value);
 
-      if (!targetId || isNaN(count) || count < 1) {
-        alert("請輸入有效的帳號 ID 與次數！");
-        return;
-      }
-
+      if (!targetId || isNaN(count) || count < 1) { alert("請輸入有效的帳號 ID 與次數！"); return; }
       const userRef = db.ref(`users/${targetId}`);
       const snap = await userRef.once('value');
-
-      if (!snap.exists()) {
-        alert("找不到該帳號！");
-        return;
-      }
+      if (!snap.exists()) { alert("找不到該帳號！"); return; }
 
       const currentQuota = snap.val().nameChangeQuota || 0;
       await userRef.update({ nameChangeQuota: currentQuota + count });
-
-      alert(`成功給予 ${targetId} ${count} 次改名權限！（目前總計: ${currentQuota + count} 次）`);
-      document.getElementById("grant-name-id").value = "";
-      document.getElementById("grant-name-count").value = "";
+      alert(`成功給予 ${targetId} ${count} 次改名權限！`);
     }
 
-    // 2. 封鎖帳號與 IP
     async function banUser() {
       const targetId = document.getElementById("ban-user-id").value.trim().toLowerCase();
-
-      if (!targetId) {
-        alert("請輸入要封鎖的帳號 ID！");
-        return;
-      }
-
-      if (targetId === OWNER_ID) {
-        alert("無法封鎖最高創辦人！");
-        return;
-      }
+      if (!targetId) { alert("請輸入要封鎖的帳號 ID！"); return; }
+      if (targetId === OWNER_ID) { alert("無法封鎖最高創辦人！"); return; }
 
       const userSnap = await db.ref(`users/${targetId}`).once('value');
-      if (!userSnap.exists()) {
-        alert("找不到該帳號！");
-        return;
-      }
+      if (!userSnap.exists()) { alert("找不到該帳號！"); return; }
 
       const userData = userSnap.val();
       const targetIp = userData.lastIp || userData.ip;
 
       if (targetIp) {
-        // 將該 IP 寫入黑名單
         await db.ref(`banned_ips/${targetIp}`).set({
           bannedUser: targetId,
           bannedAt: Date.now()
         });
       }
-
-      // 標記使用者為已被封鎖
       await db.ref(`users/${targetId}`).update({ isBanned: true });
-
-      alert(`已將 ${targetId} 及其 IP (${targetIp || '無記錄'}) 加入黑名單，該 IP 將無法再進入網站！`);
-      document.getElementById("ban-user-id").value = "";
+      alert(`已成功封鎖 ${targetId} 與其 IP！`);
     }
 
-    // 3. 給予或收回管理員權限
     async function toggleAdminPermission(enable) {
       const targetId = document.getElementById("admin-user-id").value.trim().toLowerCase();
-
-      if (!targetId) {
-        alert("請輸入目標帳號 ID！");
-        return;
-      }
-
-      if (targetId === OWNER_ID) {
-        alert("創辦人擁有永久最高權限，無需設定！");
-        return;
-      }
-
-      const userSnap = await db.ref(`users/${targetId}`).once('value');
-      if (!userSnap.exists()) {
-        alert("找不到該帳號！");
-        return;
-      }
+      if (!targetId) { alert("請輸入目標帳號 ID！"); return; }
+      if (targetId === OWNER_ID) { alert("創辦人擁有永久最高權限！"); return; }
 
       if (enable) {
         await db.ref(`admins/${targetId}`).set(true);
-        alert(`已成功將 ${targetId} 提升為副管理員！`);
+        alert(`已成功提升 ${targetId} 為副管理員！`);
       } else {
         await db.ref(`admins/${targetId}`).remove();
         alert(`已成功收回 ${targetId} 的管理員權限！`);
       }
-
-      document.getElementById("admin-user-id").value = "";
     }
 
-    // 頁面載入時執行
     window.onload = initSystem;
   </script>
 </body>
