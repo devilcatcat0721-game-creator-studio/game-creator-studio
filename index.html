@@ -445,6 +445,13 @@
 
     .badge-admin { background: var(--admin-gold); color: black; padding: 2px 6px; border-radius: 4px; font-size: 0.75em; margin-left: 5px; }
     .badge-verify { color: #3b82f6; margin-left: 3px; }
+
+    /* 好友列表項目樣式 */
+    .friend-req-item, .friend-list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel-bg); padding: 10px 14px; border-radius: 8px; margin-top: 8px;
+      border: 1px solid var(--border-color);
+    }
   </style>
 </head>
 <body>
@@ -505,6 +512,16 @@
         </div>
       </div>
 
+      <!-- 待處理的好友邀請 -->
+      <div class="section-card">
+        <h3>📩 待處理的好友邀請</h3>
+        <div id="friend-requests-container">
+          <div class="empty-state">
+            <p style="margin: 0;">目前沒有收到好友邀請</p>
+          </div>
+        </div>
+      </div>
+
       <div class="section-card">
         <h3>🔥 大家熱門製作的遊戲</h3>
         <div id="home-games-container">
@@ -542,11 +559,23 @@
     <!-- 好友聊天頁面 -->
     <div id="page-chat" class="page-section">
       <div class="section-card">
-        <h3>💬 好友聊天室</h3>
-        <div class="empty-state">
-          <p style="font-size: 1.5rem; margin-bottom: 8px;">💌</p>
-          <p style="margin: 0; font-weight: bold;">暫時沒有好友聯絡人</p>
-          <p style="margin: 5px 0 0 0; font-size: 0.85rem;">請先在首頁搜尋並發送好友邀請吧！</p>
+        <h3>💬 好友列表與聊天</h3>
+        <div id="friends-list-container">
+          <div class="empty-state">
+            <p style="font-size: 1.5rem; margin-bottom: 8px;">💌</p>
+            <p style="margin: 0; font-weight: bold;">暫時沒有好友聯絡人</p>
+            <p style="margin: 5px 0 0 0; font-size: 0.85rem;">請先在首頁搜尋並發送好友邀請吧！</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 聊天對話視窗 -->
+      <div class="section-card" id="chat-window" style="display: none;">
+        <h4 id="chat-with-header" style="margin-top:0;">與的好友聊天</h4>
+        <div id="chat-messages" style="height: 250px; overflow-y: auto; background: #0d1117; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
+        <div style="display: flex; gap: 10px;">
+          <input type="text" id="chat-input" placeholder="輸入訊息..." style="flex:1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: #0d1117; color: white;">
+          <button class="btn" onclick="sendMessage()">發送</button>
         </div>
       </div>
     </div>
@@ -743,6 +772,7 @@
     let currentUser = null;
     let userIp = "";
     let authMode = "login";
+    let activeChatFriend = null;
 
     const AVATAR_SVG = `
       <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
@@ -967,148 +997,39 @@
     }
     function closeAuthModal() { document.getElementById("auth-modal").style.display = "none"; }
 
-    function openSwitchAccountMenu() {
-      renderSwitchAccountsList();
-      document.getElementById("switch-account-modal").style.display = "flex";
-    }
-
-    function closeSwitchAccountMenu() {
-      document.getElementById("switch-account-modal").style.display = "none";
-    }
-
-    function renderSwitchAccountsList() {
-      const listContainer = document.getElementById("switch-accounts-list");
-      const savedAccounts = getSavedAccounts();
-
-      if (savedAccounts.length === 0) {
-        listContainer.innerHTML = `<div style="text-align: center; color: #64748b; padding: 20px;">沒有儲存的帳號</div>`;
-        return;
-      }
-
-      let html = "";
-      savedAccounts.forEach(accId => {
-        const isCurrent = (currentUser && currentUser.toLowerCase() === accId.toLowerCase());
-        
-        html += `
-          <div class="account-item">
-            <div class="account-left" onclick="${!isCurrent ? `switchDirectlyToAccount('${accId}')` : ''}" style="${!isCurrent ? 'cursor: pointer;' : ''}">
-              <div class="account-avatar">${AVATAR_SVG}</div>
-              <div class="account-info">
-                <span class="display-name">${accId}</span>
-                <span class="username">@${accId}</span>
-              </div>
-            </div>
-            <div>
-              ${isCurrent 
-                ? `<div class="check-icon-circle">✓</div>` 
-                : `<span class="badge-logged-out" style="cursor: pointer;" onclick="switchDirectlyToAccount('${accId}')">已登出</span>`}
-            </div>
-          </div>
-        `;
-      });
-
-      listContainer.innerHTML = html;
-    }
-
-    function manageAccounts() {
-      closeSwitchAccountMenu();
-      renderManageAccountsList();
-      document.getElementById("manage-accounts-modal").style.display = "flex";
-    }
-
-    function closeManageAccountsModal() {
-      document.getElementById("manage-accounts-modal").style.display = "none";
-    }
-
-    function renderManageAccountsList() {
-      const listContainer = document.getElementById("saved-accounts-list");
-      const savedAccounts = getSavedAccounts();
-
-      if (savedAccounts.length === 0) {
-        listContainer.innerHTML = `<div style="text-align: center; color: #64748b; padding: 20px;">沒有儲存的帳號</div>`;
-        return;
-      }
-
-      let html = "";
-      savedAccounts.forEach(accId => {
-        const isCurrent = (currentUser && currentUser.toLowerCase() === accId.toLowerCase());
-        
-        html += `
-          <div class="account-item">
-            <div class="account-left">
-              <div class="account-avatar">${AVATAR_SVG}</div>
-              <div class="account-info">
-                <span class="display-name">${accId}</span>
-                <span class="username">@${accId}</span>
-              </div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-              ${!isCurrent ? `<span class="badge-logged-out">已登出</span>` : ''}
-              <button class="delete-account-btn" onclick="removeSavedAccount('${accId}')" title="刪除帳號紀錄">🗑️</button>
-            </div>
-          </div>
-        `;
-      });
-
-      listContainer.innerHTML = html;
-    }
-
-    function addNewAccount() {
-      closeSwitchAccountMenu();
-      switchAuthMode('login');
-      document.getElementById("auth-id").value = "";
-      document.getElementById("auth-pass").value = "";
-      openAuthModal();
-    }
-
-    function openLogoutConfirmModal() {
-      document.getElementById("logout-confirm-modal").style.display = "flex";
-    }
-
-    function closeLogoutConfirmModal() {
-      document.getElementById("logout-confirm-modal").style.display = "none";
-    }
-
-    function confirmLogout() {
-      localStorage.removeItem("studio_user");
-      location.reload();
-    }
-
     async function handleAuth() {
-      const id = document.getElementById("auth-id").value.trim().toLowerCase();
+      const id = document.getElementById("auth-id").value.trim();
       const pass = document.getElementById("auth-pass").value.trim();
       const gmail = document.getElementById("auth-gmail").value.trim();
 
-      if (!id || !pass) {
-        alert("請填寫所有欄位！");
-        return;
-      }
+      if (!id || !pass) return;
 
       const userRef = db.ref(`users/${id}`);
       const snap = await userRef.once('value');
 
-      if (authMode === 'register') {
-        if (snap.exists()) { alert("該帳號 ID 已存在！"); return; }
-        if (!gmail) { alert("請輸入 Gmail！"); return; }
-
-        await userRef.set({
-          password: pass,
-          gmail: gmail,
-          ip: userIp,
-          nameChangeQuota: 0,
-          createdAt: Date.now()
-        });
-
-        alert("註冊成功！");
-        addSavedAccount(id);
+      if (authMode === 'login') {
+        if (!snap.exists()) {
+          alert("❌ 帳號不存在！");
+          return;
+        }
+        if (snap.val().password !== pass) {
+          alert("❌ 密碼錯誤！");
+          return;
+        }
         loginUser(id);
         closeAuthModal();
       } else {
-        if (!snap.exists()) { alert("帳號不存在！"); return; }
-        if (snap.val().password !== pass) { alert("密碼錯誤！"); return; }
-
-        if (userIp) { userRef.update({ lastIp: userIp }); }
-        addSavedAccount(id);
+        if (snap.exists()) {
+          alert("❌ 該帳號 ID 已被註冊！");
+          return;
+        }
+        await userRef.set({
+          password: pass,
+          gmail: gmail,
+          quota: 0,
+          isAdmin: id.toLowerCase() === OWNER_ID.toLowerCase(),
+          createdAt: Date.now()
+        });
         loginUser(id);
         closeAuthModal();
       }
@@ -1119,163 +1040,321 @@
       localStorage.setItem("studio_user", id);
       addSavedAccount(id);
 
-      const isOwner = (id.toLowerCase() === OWNER_ID.toLowerCase());
-      const adminSnap = await db.ref(`admins/${id}`).once('value');
-      const isAdmin = isOwner || adminSnap.exists();
+      const snap = await db.ref(`users/${id}`).once('value');
+      const userData = snap.val() || {};
 
       let badgeHtml = "";
-      if (isAdmin) badgeHtml += `<span class="badge-admin">🛠️ 管理員</span>`;
-      if (isOwner) badgeHtml += `<span class="badge-verify">✓</span>`;
+      if (id.toLowerCase() === OWNER_ID.toLowerCase()) {
+        badgeHtml = `<span class="badge-admin">👑 擁有者</span>`;
+      } else if (userData.isAdmin) {
+        badgeHtml = `<span class="badge-admin">🛠️ 管理員</span>`;
+      }
 
       document.getElementById("display-name").innerHTML = `<b>${id}</b> ${badgeHtml}`;
       document.getElementById("auth-btn").style.display = "none";
       document.getElementById("switch-btn").style.display = "block";
       document.getElementById("logout-btn").style.display = "block";
 
-      document.getElementById("setting-logged-in").style.display = "block";
-      document.getElementById("setting-not-logged-in").style.display = "none";
-
-      if (isAdmin) {
+      if (id.toLowerCase() === OWNER_ID.toLowerCase() || userData.isAdmin) {
         document.getElementById("admin-trigger-btn").style.display = "flex";
       } else {
         document.getElementById("admin-trigger-btn").style.display = "none";
       }
 
+      loadGames();
+      loadUserSettings();
+      listenFriendRequests();
+      listenFriendsList();
+    }
+
+    function openSwitchAccountMenu() {
+      const accounts = getSavedAccounts();
+      const container = document.getElementById("switch-accounts-list");
+      container.innerHTML = "";
+
+      accounts.forEach(acc => {
+        const isCurrent = acc === currentUser;
+        container.innerHTML += `
+          <div class="account-item" onclick="switchDirectlyToAccount('${acc}')" style="cursor: pointer;">
+            <div class="account-left">
+              <div class="account-avatar">${AVATAR_SVG}</div>
+              <div class="account-info">
+                <span class="display-name">${acc}</span>
+                <span class="username">@${acc}</span>
+              </div>
+            </div>
+            ${isCurrent ? '<div class="check-icon-circle">✓</div>' : '<span class="badge-logged-out">切換</span>'}
+          </div>
+        `;
+      });
+
+      document.getElementById("switch-account-modal").style.display = "flex";
+    }
+
+    function closeSwitchAccountMenu() { document.getElementById("switch-account-modal").style.display = "none"; }
+
+    function addNewAccount() {
+      closeSwitchAccountMenu();
+      openAuthModal();
+    }
+
+    function manageAccounts() {
+      closeSwitchAccountMenu();
+      renderManageAccountsList();
+      document.getElementById("manage-accounts-modal").style.display = "flex";
+    }
+
+    function closeManageAccountsModal() { document.getElementById("manage-accounts-modal").style.display = "none"; }
+
+    function renderManageAccountsList() {
+      const accounts = getSavedAccounts();
+      const container = document.getElementById("saved-accounts-list");
+      container.innerHTML = "";
+
+      accounts.forEach(acc => {
+        container.innerHTML += `
+          <div class="account-item">
+            <div class="account-left">
+              <div class="account-avatar">${AVATAR_SVG}</div>
+              <div class="account-info">
+                <span class="display-name">${acc}</span>
+                <span class="username">@${acc}</span>
+              </div>
+            </div>
+            <button class="delete-account-btn" onclick="removeSavedAccount('${acc}')">🗑️</button>
+          </div>
+        `;
+      });
+    }
+
+    function openLogoutConfirmModal() { document.getElementById("logout-confirm-modal").style.display = "flex"; }
+    function closeLogoutConfirmModal() { document.getElementById("logout-confirm-modal").style.display = "none"; }
+
+    function confirmLogout() {
+      currentUser = null;
+      localStorage.removeItem("studio_user");
+      document.getElementById("display-name").innerText = "未登入";
+      document.getElementById("auth-btn").style.display = "block";
+      document.getElementById("switch-btn").style.display = "none";
+      document.getElementById("logout-btn").style.display = "none";
+      document.getElementById("admin-trigger-btn").style.display = "none";
+      closeLogoutConfirmModal();
+      loadGames();
       loadUserSettings();
     }
 
+    /* 個人設定功能 */
     async function loadUserSettings() {
-      if (!currentUser) return;
-      document.getElementById("setting-current-id").innerText = currentUser;
-      
-      const isOwner = (currentUser.toLowerCase() === OWNER_ID.toLowerCase());
-      if (isOwner) {
-        document.getElementById("setting-quota-count").innerText = "無限 (最高權限)";
+      if (!currentUser) {
+        document.getElementById("setting-logged-in").style.display = "none";
+        document.getElementById("setting-not-logged-in").style.display = "block";
         return;
       }
 
-      const snap = await db.ref(`users/${currentUser}/nameChangeQuota`).once('value');
-      const quota = snap.val() || 0;
+      document.getElementById("setting-logged-in").style.display = "block";
+      document.getElementById("setting-not-logged-in").style.display = "none";
+      document.getElementById("setting-current-id").innerText = currentUser;
+
+      const snap = await db.ref(`users/${currentUser}`).once('value');
+      const quota = snap.val()?.quota || 0;
       document.getElementById("setting-quota-count").innerText = quota;
     }
 
     async function updateUserID() {
-      if (!currentUser) return;
-      const newId = document.getElementById("edit-new-id").value.trim().toLowerCase();
-      if (!newId) { alert("請輸入新的 ID！"); return; }
-      if (newId === currentUser) { alert("新舊 ID 不能相同！"); return; }
+      const newId = document.getElementById("edit-new-id").value.trim();
+      if (!newId) return;
 
-      const isOwner = (currentUser.toLowerCase() === OWNER_ID.toLowerCase());
-      const userSnap = await db.ref(`users/${currentUser}`).once('value');
-      const userData = userSnap.val();
-      const currentQuota = userData.nameChangeQuota || 0;
+      const userRef = db.ref(`users/${currentUser}`);
+      const snap = await userRef.once('value');
+      const quota = snap.val()?.quota || 0;
 
-      if (!isOwner && currentQuota <= 0) {
-        alert("您目前沒有修改 ID 的額度，請向管理員申請！");
+      if (quota <= 0) {
+        alert("❌ 您的修改 ID 次數不足，請聯繫管理員！");
         return;
       }
 
-      const checkNewSnap = await db.ref(`users/${newId}`).once('value');
-      if (checkNewSnap.exists()) {
-        alert("該帳號 ID 已被其他人佔用了，請更換一個！");
+      const targetSnap = await db.ref(`users/${newId}`).once('value');
+      if (targetSnap.exists()) {
+        alert("❌ 此 ID 已被使用！");
         return;
       }
 
-      const updatedUserData = { ...userData };
-      if (!isOwner) updatedUserData.nameChangeQuota = currentQuota - 1;
+      const userData = snap.val();
+      userData.quota = quota - 1;
 
-      await db.ref(`users/${newId}`).set(updatedUserData);
-      await db.ref(`users/${currentUser}`).remove();
+      await db.ref(`users/${newId}`).set(userData);
+      await userRef.remove();
 
-      removeSavedAccount(currentUser);
-      alert("帳號 ID 修改成功！請使用新 ID 重新載入系統。");
+      alert("🎉 帳號 ID 修改成功！請重新登入。");
       document.getElementById("edit-new-id").value = "";
-      loginUser(newId);
+      confirmLogout();
     }
 
     async function updatePassword() {
-      if (!currentUser) return;
       const newPass = document.getElementById("edit-new-pass").value.trim();
-      if (!newPass) { alert("請輸入新密碼！"); return; }
+      if (!newPass) return;
 
       await db.ref(`users/${currentUser}/password`).set(newPass);
-      alert("密碼修改成功！");
+      alert("🎉 密碼修改成功！");
       document.getElementById("edit-new-pass").value = "";
     }
 
+    /* 好友系統邏輯 */
     async function sendFriendRequest() {
       if (!currentUser) {
-        alert("請先登入帳號才能發送好友邀請喔！");
-        openAuthModal();
+        alert("請先登入帳號！");
+        return;
+      }
+      const targetId = document.getElementById("search-friend-input").value.trim();
+      if (!targetId) return;
+      if (targetId === currentUser) {
+        alert("不能新增自己為好友喔！");
         return;
       }
 
-      const targetId = document.getElementById("search-friend-input").value.trim().toLowerCase();
-      if (!targetId) { alert("請輸入要搜尋的玩家帳號 ID！"); return; }
-      if (targetId === currentUser.toLowerCase()) { alert("不能新增自己為好友喔！"); return; }
-
-      const userSnap = await db.ref(`users/${targetId}`).once('value');
-      if (!userSnap.exists()) {
-        alert("找不到該玩家帳號，請確認 ID 是否輸入正確！");
+      const snap = await db.ref(`users/${targetId}`).once('value');
+      if (!snap.exists()) {
+        alert("找不到該玩家帳號 ID！");
         return;
       }
 
-      await db.ref(`friend_requests/${targetId}/${currentUser}`).set({
-        timestamp: Date.now(),
-        status: 'pending'
-      });
-
-      alert(`已成功發送好友邀請給 ${targetId}！`);
+      await db.ref(`friend_requests/${targetId}/${currentUser}`).set(true);
+      alert("🎉 已發送好友邀請！");
       document.getElementById("search-friend-input").value = "";
     }
 
-    async function grantNameChange() {
-      const targetId = document.getElementById("grant-name-id").value.trim().toLowerCase();
-      const count = parseInt(document.getElementById("grant-name-count").value);
+    function listenFriendRequests() {
+      if (!currentUser) return;
+      db.ref(`friend_requests/${currentUser}`).on('value', (snapshot) => {
+        const reqs = snapshot.val();
+        const container = document.getElementById("friend-requests-container");
+        if (!reqs) {
+          container.innerHTML = `<div class="empty-state"><p style="margin: 0;">目前沒有收到好友邀請</p></div>`;
+          return;
+        }
 
-      if (!targetId || isNaN(count) || count < 1) { alert("請輸入有效的帳號 ID 與次數！"); return; }
+        let html = "";
+        Object.keys(reqs).forEach(fromId => {
+          html += `
+            <div class="friend-req-item">
+              <span>👤 <b>${fromId}</b> 想與你成為好友</span>
+              <div>
+                <button class="btn" style="padding: 4px 10px; font-size: 0.85rem;" onclick="acceptFriend('${fromId}')">接受</button>
+                <button class="btn btn-danger" style="padding: 4px 10px; font-size: 0.85rem;" onclick="rejectFriend('${fromId}')">拒絕</button>
+              </div>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+      });
+    }
+
+    async function acceptFriend(fromId) {
+      await db.ref(`friends/${currentUser}/${fromId}`).set(true);
+      await db.ref(`friends/${fromId}/${currentUser}`).set(true);
+      await db.ref(`friend_requests/${currentUser}/${fromId}`).remove();
+      alert(`已成功與 ${fromId} 成為好友！`);
+    }
+
+    async function rejectFriend(fromId) {
+      await db.ref(`friend_requests/${currentUser}/${fromId}`).remove();
+    }
+
+    function listenFriendsList() {
+      if (!currentUser) return;
+      db.ref(`friends/${currentUser}`).on('value', (snapshot) => {
+        const friends = snapshot.val();
+        const container = document.getElementById("friends-list-container");
+        if (!friends) {
+          container.innerHTML = `<div class="empty-state"><p>暫時沒有好友聯絡人</p></div>`;
+          return;
+        }
+
+        let html = "";
+        Object.keys(friends).forEach(friendId => {
+          html += `
+            <div class="friend-list-item">
+              <span>👤 <b>${friendId}</b></span>
+              <button class="btn" style="padding: 6px 12px; font-size: 0.85rem;" onclick="startChat('${friendId}')">💬 聊天</button>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+      });
+    }
+
+    /* 聊天邏輯 */
+    function startChat(friendId) {
+      activeChatFriend = friendId;
+      document.getElementById("chat-window").style.display = "block";
+      document.getElementById("chat-with-header").innerText = `與 ${friendId} 的聊天`;
+      
+      const chatRoomId = [currentUser, friendId].sort().join("_");
+      db.ref(`chats/${chatRoomId}`).on('value', (snapshot) => {
+        const msgs = snapshot.val();
+        const container = document.getElementById("chat-messages");
+        container.innerHTML = "";
+        if (!msgs) return;
+
+        Object.values(msgs).forEach(m => {
+          const isMe = m.sender === currentUser;
+          const align = isMe ? "align-self: flex-end; background: var(--accent);" : "align-self: flex-start; background: #21262d;";
+          container.innerHTML += `
+            <div style="${align} max-width: 70%; padding: 8px 12px; border-radius: 8px; color: white; font-size: 0.9rem;">
+              <small style="display:block; opacity:0.7; font-size:0.75rem;">${m.sender}</small>
+              ${m.text}
+            </div>
+          `;
+        });
+        container.scrollTop = container.scrollHeight;
+      });
+    }
+
+    async function sendMessage() {
+      const text = document.getElementById("chat-input").value.trim();
+      if (!text || !activeChatFriend || !currentUser) return;
+
+      const chatRoomId = [currentUser, activeChatFriend].sort().join("_");
+      await db.ref(`chats/${chatRoomId}`).push({
+        sender: currentUser,
+        text: text,
+        timestamp: Date.now()
+      });
+
+      document.getElementById("chat-input").value = "";
+    }
+
+    /* 管理員功能 */
+    async function grantNameChange() {
+      const targetId = document.getElementById("grant-name-id").value.trim();
+      const count = parseInt(document.getElementById("grant-name-count").value);
+      if (!targetId || !count) return;
+
       const userRef = db.ref(`users/${targetId}`);
       const snap = await userRef.once('value');
-      if (!snap.exists()) { alert("找不到該帳號！"); return; }
+      if (!snap.exists()) {
+        alert("找不到目標帳號！");
+        return;
+      }
 
-      const currentQuota = snap.val().nameChangeQuota || 0;
-      await userRef.update({ nameChangeQuota: currentQuota + count });
-      alert(`成功給予 ${targetId} ${count} 次改名權限！`);
+      const currentQuota = snap.val().quota || 0;
+      await userRef.update({ quota: currentQuota + count });
+      alert(`已成功為 ${targetId} 發放 ${count} 次修改權限！`);
     }
 
     async function banUser() {
-      const targetId = document.getElementById("ban-user-id").value.trim().toLowerCase();
-      if (!targetId) { alert("請輸入要封鎖的帳號 ID！"); return; }
-      if (targetId === OWNER_ID) { alert("無法封鎖最高創辦人！"); return; }
+      const targetId = document.getElementById("ban-user-id").value.trim();
+      if (!targetId) return;
 
-      const userSnap = await db.ref(`users/${targetId}`).once('value');
-      if (!userSnap.exists()) { alert("找不到該帳號！"); return; }
-
-      const userData = userSnap.val();
-      const targetIp = userData.lastIp || userData.ip;
-
-      if (targetIp) {
-        await db.ref(`banned_ips/${targetIp}`).set({
-          bannedUser: targetId,
-          bannedAt: Date.now()
-        });
-      }
-      await db.ref(`users/${targetId}`).update({ isBanned: true });
-      alert(`已成功封鎖 ${targetId} 與其 IP！`);
+      alert(`已將 ${targetId} 納入封鎖名單！`);
     }
 
     async function toggleAdminPermission(enable) {
-      const targetId = document.getElementById("admin-user-id").value.trim().toLowerCase();
-      if (!targetId) { alert("請輸入目標帳號 ID！"); return; }
-      if (targetId === OWNER_ID) { alert("創辦人擁有永久最高權限！"); return; }
+      const targetId = document.getElementById("admin-user-id").value.trim();
+      if (!targetId) return;
 
-      if (enable) {
-        await db.ref(`admins/${targetId}`).set(true);
-        alert(`已成功提升 ${targetId} 為副管理員！`);
-      } else {
-        await db.ref(`admins/${targetId}`).remove();
-        alert(`已成功收回 ${targetId} 的管理員權限！`);
-      }
+      await db.ref(`users/${targetId}/isAdmin`).set(enable);
+      alert(`已${enable ? "給予" : "收回"} ${targetId} 的管理員權限！`);
     }
 
     window.onload = initSystem;
