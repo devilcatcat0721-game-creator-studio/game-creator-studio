@@ -662,7 +662,7 @@
       </div>
 
       <div class="form-group">
-        <label>遊戲連結 (Roblox 或 Scratch 頁面 URL)</label>
+        <label>遊戲連結 (你寫的遊戲網頁網址)</label>
         <input type="url" id="game-url-input" placeholder="https://...">
       </div>
 
@@ -834,6 +834,7 @@
 
     const OWNER_ID = "devilcatcat_yt";
     let currentUser = null;
+    let currentUserIsAdmin = false;
     let userIp = "";
     let authMode = "login";
     let activeChatFriend = null;
@@ -847,7 +848,7 @@
         <circle cx="50" cy="50" r="50" fill="#0b0e14"/>
         <rect x="20" y="20" width="60" height="60" rx="10" fill="none" stroke="#8b5cf6" stroke-width="8"/>
         <rect x="30" y="30" width="40" height="40" rx="4" fill="#0b0e14"/>
-        <path d="M 50 34 Q 50 50 34 50 Q 50 50 50 66 Q 50 50 66 50 Q 50 50 50 34 Z" fill="#22d3ee"/>
+        <path d="M 50 34 Q 50 50 34 50 Q 50 50 50 66 Q 50 50 50 34 Z" fill="#22d3ee"/>
         <circle cx="62" cy="62" r="4.5" fill="#22d3ee"/>
       </svg>
     `;
@@ -939,6 +940,7 @@
                 <p>${game.desc}</p>
               </div>
               <button class="btn" style="width:100%; margin-top: 10px;" onclick="window.open('${game.url}', '_blank')">🎮 開始遊玩</button>
+              ${currentUserIsAdmin ? `<button class="btn btn-danger" style="width:100%; margin-top: 8px;" onclick="adminDeleteGame('${game.id}', '${game.title}')">🗑️ 管理員刪除遊戲</button>` : ''}
             </div>
           `;
         });
@@ -975,6 +977,17 @@
       if (confirm("確定要刪除這個遊戲作品嗎？")) {
         await db.ref(`games/${gameId}`).remove();
         alert("已刪除遊戲！");
+      }
+    }
+
+    async function adminDeleteGame(gameId, gameTitle) {
+      if (!currentUserIsAdmin) {
+        alert("只有管理員才能刪除他人遊戲！");
+        return;
+      }
+      if (confirm(`【管理員警告】確定要強行刪除遊戲「${gameTitle}」嗎？此操作不可復原！`)) {
+        await db.ref(`games/${gameId}`).remove();
+        alert("管理員已成功刪除該遊戲！");
       }
     }
 
@@ -1198,8 +1211,12 @@
       let badgeHtml = "";
       if (id.toLowerCase() === OWNER_ID.toLowerCase()) {
         badgeHtml = `<span class="badge-admin">👑 擁有者</span>`;
+        currentUserIsAdmin = true;
       } else if (userData.isAdmin) {
         badgeHtml = `<span class="badge-admin">🛠️ 管理員</span>`;
+        currentUserIsAdmin = true;
+      } else {
+        currentUserIsAdmin = false;
       }
 
       document.getElementById("display-name").innerHTML = `<b>${id}</b> ${badgeHtml}`;
@@ -1207,7 +1224,7 @@
       document.getElementById("switch-btn").style.display = "block";
       document.getElementById("logout-btn").style.display = "block";
 
-      if (id.toLowerCase() === OWNER_ID.toLowerCase() || userData.isAdmin) {
+      if (currentUserIsAdmin) {
         document.getElementById("admin-trigger-btn").style.display = "flex";
       } else {
         document.getElementById("admin-trigger-btn").style.display = "none";
@@ -1284,6 +1301,7 @@
 
     function confirmLogout() {
       currentUser = null;
+      currentUserIsAdmin = false;
       localStorage.removeItem("studio_user");
       document.getElementById("display-name").innerText = "未登入";
       document.getElementById("auth-btn").style.display = "block";
